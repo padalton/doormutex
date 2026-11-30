@@ -8,8 +8,8 @@
   doormutex-bom.csv       Comment, Designator, Footprint, LCSC – what JLCPCB places
   doormutex-cpl.csv       Designator, Mid X, Mid Y, Layer, Rotation
 
-Parts that are not fitted (DNP) or hand-soldered through-hole parts (the
-e-paper socket) are left out of BOM and CPL.
+Parts that are not fitted (DNP) or soldered by hand (the e-paper socket, the
+cell holder) are left out of BOM and CPL.
 
 JLCPCB's placement file follows EasyEDA's conventions, not KiCad's:
 
@@ -38,7 +38,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 HW = os.path.dirname(HERE)
 PCB = os.path.join(HW, "doormutex.kicad_pcb")
 OUT = os.path.join(HW, "production")
-HAND_SOLDERED = {"J2"}  # through-hole, soldered at home
+# Soldered at home. J2 is through-hole. BT1, the cell holder, is surface-mount,
+# but JLCPCB does not put Keystone's 1042 through its reflow oven (240 °C, "not
+# heat resistant"): on the first order it was left off the boards at their request.
+HAND_SOLDERED = {"J2", "BT1"}
 # Footprints from KiCad's library: degrees to add so that 0° is the part as
 # EasyEDA draws it. Two-pad resistors and capacitors lie the same way in both.
 ROTATION = {
