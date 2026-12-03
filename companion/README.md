@@ -19,7 +19,7 @@ Pick one – all of them contain the companion, its systemd user unit and the Pl
 
 | Way | Command |
 |---|---|
-| **Arch / CachyOS (AUR)** | `paru -S doormutex-companion-bin` (or `yay`) |
+| **Arch / CachyOS** | `sudo pacman -U doormutex-companion_X.Y.Z_linux_amd64.pkg.tar.zst` (release file). The AUR package `doormutex-companion-bin` is prepared, but the AUR accepts no new accounts at the moment (2026-12-03) |
 | **Debian / Ubuntu** | `sudo apt install ./doormutex-companion_X.Y.Z_linux_amd64.deb` |
 | **Fedora / openSUSE** | `sudo dnf install ./doormutex-companion_X.Y.Z_linux_amd64.rpm` |
 | **Any distribution, no root** | release archive `doormutex-companion_X.Y.Z_linux_amd64.tar.gz` → `~/.local/bin` (below) |

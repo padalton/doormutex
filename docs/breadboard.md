@@ -1,10 +1,14 @@
 # Breadboard prototype & parts list
 
-The first hardware prototype is built from ready-made modules on a breadboard – no SMD soldering at all. The parts arrive within days; the PCB from JLCPCB takes weeks. What we measure here (current, brightness, pin assignment) feeds directly into the schematic.
+The first hardware prototype is built from ready-made modules on a breadboard – no SMD soldering at all. The parts arrive within days; the PCB from JLCPCB takes weeks. What we measure here (current, brightness, pin assignment) feeds directly into the schematic – [PCB v1](../hardware/README.md) has been ordered since.
 
 <p><img src="images/breadboard-v1.jpg" alt="Breadboard prototype, stage 1: ESP32-C6 DevKit, three LEDs with MOSFETs, VEML7700 light sensor and the 1.54-inch e-paper showing Working until 19:41" width="420"></p>
 
 *Stage 1 running (2026-11-14): ESP32-C6-DevKitC-1 across two breadboards, three LEDs with MOSFETs, the VEML7700 light sensor and the Waveshare e-paper with the hub's sign. Wiring: [wiring.md](wiring.md).*
+
+<p><img src="images/breadboard-v2.jpg" alt="Breadboard prototype, stage 2: the light on an 18650 cell, green lamp lit, the e-paper showing Herein bis 19:00 with the battery at 66 %; around it the cell holder, protection module, INA228 power logger, charger and fuel gauge" width="640"></p>
+
+*Stage 2, on an 18650 cell since 2026-11-27 (photo: 2026-12-03). The cell in its holder on the left with the TP4056 protection module, below it the INA228 [power logger](#power-logger-ina228) and the bq24074 charger; on the breadboard the MAX17048 fuel gauge, the VEML7700 and the DevKit with the green lamp lit. The e-paper shows the German sign "Herein · bis 19:00 · nichts geplant" and, in its footer, the battery at 66 %. The second DevKit on the right, on USB, reads the logger.*
 
 > Parts as of 2026-10-29, shops and links checked on 2026-11-02; stage 2 sources updated on 2026-11-17. Prices are guidelines; check availability before ordering. Shop recommendations assume delivery to Austria.
 
@@ -53,7 +57,7 @@ The first hardware prototype is built from ready-made modules on a breadboard �
 
 | Part | Note | approx. € |
 |---|---|---|
-| **INA226 module** with 0.1 Ω shunt – the budget option | Sits between supply and prototype. The second DevKit reads the current a few hundred times per second and sends it via MQTT to the homelab, e.g. to Grafana. It won't show individual Wi-Fi beacons, but averages in the mA range and mAh per day – enough for the energy budget. As a bonus it becomes a small open-source tool of its own | ~5 |
+| **INA228 board** (Adafruit, 15 mΩ shunt) – the budget option | Sits in the cell's plus lead. The second DevKit reads it with ESPHome and Home Assistant records current, charge and energy. It won't show individual Wi-Fi beacons, but the INA228 integrates in hardware, so averages and mAh per day are right – enough for the energy budget. Built: [power logger](#power-logger-ina228) | ~16 |
 | **Nordic Power Profiler Kit II** (`NRF-PPK2`) – the deluxe option | Measures from µA to 1 A at a high sample rate: every Wi-Fi beacon, every light-sleep cycle and every e-ink refresh individually | ~100 |
 
 **Total:** stage 1 approx. €80–105 (incl. filament), stage 2 approx. €40–55, without PPK2.

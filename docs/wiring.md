@@ -173,6 +173,6 @@ The drawings show the default parts, a TP4056 module and a TPS63020. With the al
 
 ## Notes
 
-- **Pins on the PCB:** the assignment here becomes the schematic once the breadboard has confirmed it.
+- **Pins on the PCB:** [PCB v1](../hardware/README.md#before-the-firmware-runs-on-it) keeps this assignment, except e-paper RST and BUSY: the ESP32-C6-MINI-1 module has no GPIO 10/11, so they are on GPIO 14 and 15 there.
 - **Ground in stage 2:** the ESP32-C6 draws 300–500 mA for a moment when Wi-Fi starts. On the breadboard, the ground return over a poor rail contact dropped 0.1–0.2 V; the DevKit then reset in a loop, and all LEDs, also those on the other boards, flickered in time. Give the DevKit its own short GND (and 3V3) wire straight from the buck-boost: measured from the buck-boost's GND to the DevKit's G under load it must read well under 0.02 V.
-- **LED supply:** the stage 2 drawings keep the LEDs on 3.3 V. The PCB plan feeds them from the cell after the under-voltage cut-off. Whether the green LED still reaches its brightness there near cut-off is exactly what stage 1 (LED rail at 3.3 V) measures.
+- **LED supply:** the stage 2 drawings keep the LEDs on 3.3 V. PCB v1 feeds them from the charger's system rail (the cell voltage, 4.4 V on USB). Whether the green LED still reaches its brightness near the cut-off is what stage 1 (LED rail at 3.3 V) measures.

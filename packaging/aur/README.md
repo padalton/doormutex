@@ -6,6 +6,8 @@ Installs the companion, its systemd user unit and the Plasma widget on Arch Linu
 paru -S doormutex-companion-bin   # or: yay -S doormutex-companion-bin
 ```
 
+> **Not published yet (as of 2026-12-03):** the [one-time setup](#one-time-setup-maintainer) below could not be done – the AUR has paused the registration of new accounts ("temporarily closed" because of automated sign-ups, no waiting list). So there is no such package on the AUR and no `AUR_SSH_PRIVATE_KEY` secret, and every release so far has skipped the AUR job. Reopening is announced on the aur-general list and the Arch news. Until then install the release's `.pkg.tar.zst` with `pacman -U` ([companion README](../../companion/README.md#install)).
+
 ## How it is updated
 
 `PKGBUILD` here is a template (`pkgver=0.0.0`, checksums `SKIP`). On a release tag the workflow [`release.yml`](../../.github/workflows/release.yml) runs

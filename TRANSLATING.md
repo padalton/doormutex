@@ -9,6 +9,8 @@ doormutex is written in English; German is maintained alongside. Every other lan
 | Desktop companion (notifications, terminal) | [`companion/internal/i18n/`](companion/internal/i18n/) | JSON, same style; the language comes from `LANGUAGE` / `LC_ALL` / `LC_MESSAGES` / `LANG` |
 | KDE Plasma widget | [`plasmoid/translate/`](plasmoid/translate/) | gettext: `template.pot` is the source, one `<lang>.po` per language |
 
+The Stream Deck plugin (English and German) is not set up for more languages yet: its key texts are in the code (`companion/internal/streamdeck/logic.go`), the action names in [`de.json`](streamdeck/org.doormutex.trafficlight.sdPlugin/de.json) of the plugin folder.
+
 Use the language code without region (`fr`, `it`, `pt`) unless the region really matters (`pt-BR` → web `pt-BR.json`, widget `pt_BR.po`).
 
 ## Add a language

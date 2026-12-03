@@ -5,7 +5,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 # Enclosure v0
 
-A parametric miniature traffic light in OpenSCAD for the **breadboard build** – ready-made modules from the [parts list](../docs/breadboard.md), no custom PCB yet. Everything prints without supports on a Prusa MK3S (PETG, 0.4 mm nozzle).
+A parametric miniature traffic light in OpenSCAD, in two builds: for [PCB v1](#pcb-build) (the default) and for the **breadboard build** – ready-made modules from the [parts list](../docs/breadboard.md). Everything prints without supports on a Prusa MK3S (PETG, 0.4 mm nozzle). The pictures, the parts' notes, the shopping list and the assembly below describe the breadboard build; what differs for the PCB is in the next section.
 
 <p>
 <img src="images/assembly.png" alt="Assembly from the front" width="240">
@@ -13,7 +13,7 @@ A parametric miniature traffic light in OpenSCAD for the **breadboard build** �
 <img src="images/assembly-back.png" alt="Assembly from behind" width="240">
 </p>
 
-**Status: v0, untested.** Module dimensions are taken from datasheets or are educated guesses – every value marked `TODO verify` in [`doormutex.scad`](doormutex.scad) must be measured on the real part before printing more than a test piece.
+**Status: v0.** Printed so far: the [fit test](#fit-test) plate and lens samples – their results are the defaults. The breadboard build's module dimensions are taken from datasheets or are educated guesses – every value marked `TODO verify` in [`doormutex.scad`](doormutex.scad) must be measured on the real part before printing more than a test piece. The PCB build takes its board from KiCad and waits for the real boards.
 
 ## PCB build
 
@@ -24,7 +24,7 @@ A parametric miniature traffic light in OpenSCAD for the **breadboard build** �
 - A 2.4 mm pinhole in the front face, in the top corner of the green chamber, and behind it a hood around the light sensor on the board (2.35 mm tall), which keeps the lamps' light away from it. The hood ends 1 mm above the board.
 - USB-C in the middle of the bottom: the socket's mouth is 0.1 mm above the bottom wall, the recess for the plug ends 0.6 mm in front of it. A 2 mm hole through the bottom wall and the foot for a pin to press the INFO button; pin holes in the back cover for RESET and BOOT.
 - The corner ribs (cover, foot and side screws) start behind the board.
-- **The board in the model is the real one:** [`hardware/tools/export_scad.py`](../hardware/tools/export_scad.py) writes every part of the KiCad board as a box (outline, height, side) into the marked block of `doormutex.scad` and fails if the model's board parameters (`pcb_holes`, `pcb_buttons`, `pcb_als` …) differ from the board. Run it after changing the placement; the collision check below then tests the shell against all 87 parts.
+- **The board in the model is the real one:** [`hardware/tools/export_scad.py`](../hardware/tools/export_scad.py) writes every part of the KiCad board as a box (outline, height, side) into the marked block of `doormutex.scad` and fails if the model's board parameters (`pcb_holes`, `pcb_buttons`, `pcb_als` …) differ from the board. Run it after changing the placement; the collision check below then tests the shell against every one of them.
 
 ## Parts
 
@@ -33,7 +33,7 @@ A parametric miniature traffic light in OpenSCAD for the **breadboard build** �
 | `front` | 1 | PETG or PLA, dark grey/black | front face | shell with three reflector cones, chamber walls, display window, corner ribs for all screws |
 | `back` | 1 | PETG or PLA, dark grey/black | outer face | back cover; carries DevKit, charger, fuel gauge, buck-boost, light sensor, cell holder, info button |
 | `visor` | 3 | PETG or PLA, dark grey/black | ring | clamps the lens; fixed with two filament dowels |
-| `diffuser` | 3 | transparent PETG | smooth side | 1 mm lens with concentric rings inside |
+| `diffuser` | 3 | transparent PETG | smooth side | 1.2 mm lens with concentric rings inside |
 | `foot` | 1 | PETG or PLA, dark grey/black | contact face | 2 magnets, USB-C slot, groove for a cable tie |
 | `side_plate` | 0–1 | PETG or PLA, dark grey/black | contact face | 4 magnets for a steel railing; `side_plate = "right"`, `"left"` or `"none"` |
 | `fit_test` | 1 | the shell material | lens seat | test piece for the fits – print it first, see [Fit test](#fit-test) |
@@ -114,8 +114,10 @@ All parameters are Customizer-compatible (also the MakerWorld configurator). The
 
 | Parameter | Default | What |
 |---|---|---|
-| `width`, `chamber_h`, `sign_h`, `roof_h` | 45, 45, 52, 5 | outer size; height = roof + 3 chambers + sign = 192 mm |
-| `depth` | 45 | incl. back cover; the breadboard modules need it, the PCB version will be ~38 |
+| `build` | `pcb` | `pcb` or `breadboard` – what goes inside |
+| `width`, `chamber_h`, `sign_h`, `roof_h` | 45, 45, 52, 5 | outer size; height = roof + 3 chambers + sign = 192 mm (breadboard build) |
+| `sign_h_pcb` | 66 | the sign in the PCB build: 206 mm in total |
+| `depth` | 45 | incl. back cover, in both builds |
 | `wall`, `front_wall` | 1.8, 2.4 | wall thicknesses |
 | `lens_d`, `lens_t`, `cone_depth` | 30, 1.2, 15 | lens and reflector |
 | `visor_len`, `visor_cover`, `visor_slant` | 15, 200°, 35° | visor shape |
@@ -125,6 +127,7 @@ All parameters are Customizer-compatible (also the MakerWorld configurator). The
 | `magnet_d`, `magnet_h`, `magnet_skin`, `magnet_embed` | 12, 3, 0.6, true | magnet pockets |
 | `foot_magnets`, `side_magnets` | 2, 4 positions | where the magnets go |
 | `side_plate` | `right` | `none`, `left`, `right` |
+| `side_magnet_d` | 12 | magnet diameter in the side plate, see [Door frame](#door-frame) |
 | `tol`, `press_tol` | 0.1, 0.05 | fits |
 | `m3_hole_d`, `m25_hole_d` | 2.8, 2.4 | holes for screws that cut their own thread |
 

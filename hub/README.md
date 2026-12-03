@@ -39,7 +39,7 @@ curl -s -X POST -H "Authorization: Bearer $TOKEN" -d '{"locked":false}' localhos
 | `doormutex-hub healthcheck` | used by the Docker `HEALTHCHECK` |
 | `doormutex-hub version` | print the version |
 
-Environment: `DOORMUTEX_CONFIG`, `DOORMUTEX_MQTT_URL`, `DOORMUTEX_MQTT_PASSWORD`, `DOORMUTEX_GOOGLE_CLIENT_SECRET` (secrets belong in the environment, not the file).
+Environment: `DOORMUTEX_CONFIG`, `DOORMUTEX_MQTT_URL`, `DOORMUTEX_MQTT_PASSWORD`, `DOORMUTEX_GOOGLE_CLIENT_SECRET`, `DOORMUTEX_GOOGLE_WEB_CLIENT_SECRET` (only with the web client for the sign-in from the web UI) and `DOORMUTEX_SECRET_KEY` (encrypts the Google tokens; without it the hub creates a key file next to the database) – secrets belong in the environment, not the file. Details: [Google Calendar](../docs/google-calendar.md).
 
 ## Layout
 
@@ -49,13 +49,14 @@ Environment: `DOORMUTEX_CONFIG`, `DOORMUTEX_MQTT_URL`, `DOORMUTEX_MQTT_PASSWORD`
 | `internal/holidays` | Austrian public holidays (Easter-based ones computed) + extra days off |
 | `internal/schedule` | weekly working hours, DST-safe |
 | `internal/calendar` | calendar provider interface + in-memory fake |
-| `internal/calendar/google` | Google Calendar: several accounts, classification, OAuth login (CLI and through the companion) |
+| `internal/calendar/google` | Google Calendar: several accounts, classification, OAuth login (CLI, through the companion, and from the web UI through the redirect relay) |
 | `internal/secret` | AES-256-GCM encryption of the Google tokens at rest |
 | `internal/service` | live state of one profile: inputs, expiry, message, change fan-out to SSE and MQTT |
 | `internal/api` | REST + SSE handlers, bearer-token auth, profile selection |
 | `internal/eink` | renders the 1.54″ e-ink sign (200×200, black and white): PNG preview and the panel's memory layout; golden images in `testdata/` (`go test ./internal/eink -update` rewrites them – look at the diff) |
 | `internal/web` | embedded web UI / PWA (no build step) |
 | `internal/store` | SQLite (pure Go): tokens, override/pomodoro, history |
+| `internal/status` | the shared vocabulary: the four states, the phases and the lamp patterns |
 | `internal/mqttpub` | MQTT publisher with Last Will, HA device discovery per profile, HA commands (select/text) |
 | `internal/config` | YAML config |
 | `cmd/doormutex-hub` | the binary |

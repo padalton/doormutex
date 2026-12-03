@@ -2,35 +2,38 @@
 
 All tools needed for software, firmware, PCB and enclosure. The reference system is **CachyOS/Arch with KDE Plasma 6**; other distributions have the same packages under similar names.
 
-> As of 2026-10-29. `--needed` skips whatever is already installed.
+> As of 2026-12-03. `--needed` skips whatever is already installed.
 
 ## At a glance
 
 ```bash
 # 1. Packages from the official repos
 sudo pacman -S --needed \
-  go golangci-lint sqlite mosquitto jq github-cli pre-commit \
+  go golangci-lint sqlite mosquitto jq github-cli reuse \
   docker docker-buildx docker-compose nodejs npm \
   plasma-sdk \
   git cmake ninja ccache gperf flex bison dfu-util libusb python esptool \
-  kicad kicad-library kicad-library-3d \
+  kicad kicad-library kicad-library-3d jdk25-openjdk \
   prusa-slicer
 
 # 2. Serial port without sudo (ESP32 over USB) – log out and back in afterwards
 sudo usermod -aG uucp "$USER"
 
-# 3. ESP-IDF (pinned to a release, not master)
-mkdir -p ~/esp && git clone -b v6.1 --recursive https://github.com/espressif/esp-idf.git ~/esp/esp-idf
+# 3. ESP-IDF v5.5 – the version CI builds with; v6.x does not build the firmware
+mkdir -p ~/esp && git clone -b v5.5.6 --recursive https://github.com/espressif/esp-idf.git ~/esp/esp-idf
 ~/esp/esp-idf/install.sh esp32c6
 
-# 4. OpenSCAD development version (Manifold backend) + BOSL2
+# 4. OpenSCAD development version (Manifold backend)
 paru -S openscad-git
-git clone https://github.com/BelfrySCAD/BOSL2.git ~/.local/share/OpenSCAD/libraries/BOSL2
 
-# 5. Stream Deck
+# 5. PCB scripts: Freerouting and the JLCPCB part import
+paru -S freerouting
+pipx install easyeda2kicad
+
+# 6. Stream Deck
 flatpak install flathub me.amankhanna.opendeck
 
-# 6. Go tools end up in ~/go/bin – put it on the PATH
+# 7. Go tools end up in ~/go/bin – put it on the PATH
 echo 'export PATH="$HOME/go/bin:$PATH"' >> ~/.zshrc
 ```
 
@@ -79,7 +82,9 @@ The Stream Deck needs a udev rule to be accessible without root. The file and in
 | Tool | Install | For |
 |---|---|---|
 | Build dependencies | `sudo pacman -S --needed git cmake ninja ccache gperf flex bison dfu-util libusb python` | per Espressif's instructions for Arch |
-| ESP-IDF v6.1 | `git clone -b v6.1 --recursive https://github.com/espressif/esp-idf.git ~/esp/esp-idf && ~/esp/esp-idf/install.sh esp32c6` | toolchain, `idf.py` |
+| ESP-IDF v5.5 | `git clone -b v5.5.6 --recursive https://github.com/espressif/esp-idf.git ~/esp/esp-idf && ~/esp/esp-idf/install.sh esp32c6` | toolchain, `idf.py`. CI builds with `espressif/idf:v5.5.6`. Under v6.1 the build stops at once: the `json` component the firmware requires is no longer part of ESP-IDF |
+| Docker instead | see [firmware/README.md](../firmware/README.md#build) | build with CI's image without installing ESP-IDF |
+| ESPHome (optional) | `docker run … ghcr.io/esphome/esphome` or `pipx install esphome` | the mains-powered example and the INA228 power logger in `firmware/esphome/` |
 | esptool | `sudo pacman -S esptool` | flash/read without the IDF environment |
 | group `uucp` | `sudo usermod -aG uucp "$USER"` | access to `/dev/ttyACM*` without sudo |
 
@@ -93,26 +98,28 @@ If you measure current with the Nordic PPK2 (see [parts list](breadboard.md)), y
 
 | Tool | Install | For |
 |---|---|---|
-| KiCad 10 | `sudo pacman -S kicad kicad-library kicad-library-3d` | schematic, layout, 3D view |
-| Plugins | in KiCad's *Plugin and Content Manager*: **Interactive HTML BOM**, **JLCPCB Tools** (or similar) | iBOM, LCSC part numbers, production files |
-| KiBot | in CI via Docker image; locally optional `paru -S kibot` | Gerbers, BOM/CPL, schematic PDF, renders – automated |
+| KiCad 9 or 10 | `sudo pacman -S kicad kicad-library kicad-library-3d` | schematic, layout, 3D view – and `kicad-cli` and the `pcbnew` Python module for the scripts |
+| Freerouting 2.x + Java 25 | `paru -S freerouting`, `sudo pacman -S jdk25-openjdk` | the autorouter behind `hardware/tools/route_pcb.py`; other paths via `JAVA` and `FREEROUTING_JAR` |
+| easyeda2kicad | `pipx install easyeda2kicad` | imports a JLCPCB part (symbol, footprint, 3D model) by its LCSC number |
+
+Schematic, board and production files are generated: the scripts and their order are in [hardware/README.md](../hardware/README.md#pcb-v1). There is no KiBot and no CI job for the board.
 
 ### Enclosure (OpenSCAD)
 
 | Tool | Install | For |
 |---|---|---|
 | OpenSCAD (development version) | `paru -S openscad-git` (compiles for a while) or the nightly AppImage from [openscad.org/downloads](https://openscad.org/downloads.html#snapshots) | version 2021.01 from the repos and Flathub is too old: without the Manifold backend it renders orders of magnitude slower |
-| BOSL2 | `git clone https://github.com/BelfrySCAD/BOSL2.git ~/.local/share/OpenSCAD/libraries/BOSL2` | library for chamfers, fillets, dovetails, threads, textures |
 | PrusaSlicer | `sudo pacman -S prusa-slicer` | slicing for the MK3S, M600 colour changes |
 
-In OpenSCAD set *Preferences → Advanced* backend to **Manifold**. CI renders STL/3MF headless via `openscad -o …` with the same backend.
+The model is plain OpenSCAD – no library to install. In OpenSCAD set *Preferences → Advanced* backend to **Manifold**. `enclosure/render.sh` renders the STLs and previews headless with the same backend, as CI does.
 
 ### Repo & quality
 
 | Tool | Install | For |
 |---|---|---|
 | GitHub CLI | `sudo pacman -S github-cli` | issues, PRs, releases, Actions logs |
-| pre-commit | `sudo pacman -S pre-commit` | formatting and linters before every commit (`pre-commit install` in the repo) |
+| reuse | `sudo pacman -S reuse` | `reuse lint` – every file needs a licence, CI checks it |
+| Node.js | `sudo pacman -S nodejs npm` | the wiring drawings (`node docs/wiring/wiring.mjs`) and the [wiring video](wiring/video/README.md) |
 
 ## Check that everything is there
 

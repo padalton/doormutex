@@ -1,6 +1,6 @@
 # Releasing
 
-Software releases come from a tag `vX.Y.Z` on `main`. Everything else is automatic except the upload to the KDE Store.
+Software releases come from a tag `vX.Y.Z` on `main`. Everything else is automatic except the upload to the KDE Store. (The hardware is not released this way; the tag `pcb-v1.0-ordered` marks the board files as they went to JLCPCB.)
 
 ## Cut a release
 
@@ -16,8 +16,8 @@ A tag with a suffix (`v0.2.0-rc1`) becomes a *pre-release* and is not pushed to 
 
 | Workflow | Result |
 |---|---|
-| [`release.yml`](.github/workflows/release.yml) → GoReleaser ([`.goreleaser.yaml`](.goreleaser.yaml)) | GitHub release with changelog and:<br>• `doormutex-hub_X.Y.Z_linux_{amd64,arm64}.tar.gz` – binary, example config, compose file<br>• `doormutex-companion_X.Y.Z_linux_{amd64,arm64}.tar.gz` – binary, example config, user units for `~/.local/bin` and `/usr/bin`, the widget<br>• `doormutex-companion_X.Y.Z_linux_{amd64,arm64}.{deb,rpm,pkg.tar.zst}`<br>• `doormutex-X.Y.Z.plasmoid` – the widget with the version in `metadata.json`<br>• `checksums.txt` + `checksums.txt.sigstore.json` (keyless signature) |
-| `release.yml` → AUR job | updates [`doormutex-companion-bin`](packaging/aur/) on the AUR – only if the repository secret `AUR_SSH_PRIVATE_KEY` exists, otherwise skipped with a notice |
+| [`release.yml`](.github/workflows/release.yml) → GoReleaser ([`.goreleaser.yaml`](.goreleaser.yaml)) | GitHub release with changelog and:<br>• `doormutex-hub_X.Y.Z_linux_{amd64,arm64}.tar.gz` – binary, example config, compose file<br>• `doormutex-companion_X.Y.Z_linux_{amd64,arm64}.tar.gz` – binary, example config, user units for `~/.local/bin` and `/usr/bin`, the widget<br>• `doormutex-companion_X.Y.Z_linux_{amd64,arm64}.{deb,rpm,pkg.tar.zst}`<br>• `doormutex-X.Y.Z.plasmoid` – the widget with the version in `metadata.json`<br>• `doormutex-X.Y.Z.streamDeckPlugin` – the Stream Deck plugin for OpenDeck and Elgato's app<br>• `checksums.txt` + `checksums.txt.sigstore.json` (keyless signature) |
+| `release.yml` → AUR job | updates [`doormutex-companion-bin`](packaging/aur/) on the AUR – only if the repository secret `AUR_SSH_PRIVATE_KEY` exists, otherwise skipped with a notice. The secret is not set yet, so the package is not on the AUR: the AUR's registration of new accounts is paused (as of 2026-12-03) |
 | [`image.yml`](.github/workflows/image.yml) | container image `ghcr.io/padalton/doormutex-hub:X.Y.Z`, `:X.Y`, `:latest` |
 
 CI tests the GoReleaser configuration on every pull request with a snapshot build (*Release · snapshot*). Locally:
