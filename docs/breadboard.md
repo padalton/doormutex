@@ -6,9 +6,9 @@ The first hardware prototype is built from ready-made modules on a breadboard 鈥
 
 *Stage 1 running (2026-11-14): ESP32-C6-DevKitC-1 across two breadboards, three LEDs with MOSFETs, the VEML7700 light sensor and the Waveshare e-paper with the hub's sign. Wiring: [wiring.md](wiring.md).*
 
-<p><img src="images/breadboard-v2.jpg" alt="Breadboard prototype, stage 2: the light on an 18650 cell, green lamp lit, the e-paper showing Herein bis 19:00 with the battery at 66 %; around it the cell holder, protection module, INA228 power logger, charger and fuel gauge" width="640"></p>
+<p><img src="images/breadboard-v2.jpg" alt="Breadboard prototype, stage 2, seen from above: the light on an 18650 cell, green lamp lit, the e-paper showing Come in until 19:00 with the battery at 64 %; beside the breadboard the cell holder, protection module, charger and buck-boost, below it the second DevKit of the power logger" width="420"></p>
 
-*Stage 2, on an 18650 cell since 2026-11-27 (photo: 2026-12-03). The cell in its holder on the left with the TP4056 protection module, below it the INA228 [power logger](#power-logger-ina228) and the bq24074 charger; on the breadboard the MAX17048 fuel gauge, the VEML7700 and the DevKit with the green lamp lit. The e-paper shows the German sign "Herein 路 bis 19:00 路 nichts geplant" and, in its footer, the battery at 66 %. The second DevKit on the right, on USB, reads the logger.*
+*Stage 2, on an 18650 cell since 2026-11-27 (photo: 2026-12-03). Left of the breadboard, from the top: the cell in its holder, the TP4056 protection module, the bq24074 charger and the TPS63020 buck-boost. On the breadboard the DevKit with the green lamp lit, the MAX17048 fuel gauge, the VEML7700 and the e-paper: "Come in 路 until 19:00 路 nothing planned" and, in its footer, the battery at 64 %. The second DevKit at the bottom, on USB, reads the [power logger](#power-logger-ina228); its INA228 is at the left edge of the picture.*
 
 > Parts as of 2026-10-29, shops and links checked on 2026-11-02; stage 2 sources updated on 2026-11-17. Prices are guidelines; check availability before ordering. Shop recommendations assume delivery to Austria.
 

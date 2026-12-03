@@ -439,9 +439,9 @@ actions:
 
 ## Hardware
 
-<p><img src="docs/images/breadboard-v1.jpg" alt="Breadboard prototype, stage 1: ESP32-C6 DevKit, three LEDs with MOSFETs, VEML7700 light sensor and the 1.54-inch e-paper showing Working until 19:41" width="300"> <img src="docs/images/breadboard-v2.jpg" alt="Breadboard prototype, stage 2: the light on an 18650 cell, green lamp lit, the e-paper showing Herein bis 19:00 with the battery at 66 %; around it the cell holder, protection module, INA228 power logger, charger and fuel gauge" width="528"></p>
+<p><img src="docs/images/breadboard-v1.jpg" alt="Breadboard prototype, stage 1: ESP32-C6 DevKit, three LEDs with MOSFETs, VEML7700 light sensor and the 1.54-inch e-paper showing Working until 19:41" width="300"> <img src="docs/images/breadboard-v2.jpg" alt="Breadboard prototype, stage 2, seen from above: the light on an 18650 cell, green lamp lit, the e-paper showing Come in until 19:00 with the battery at 64 %; beside the breadboard the cell holder, protection module, charger and buck-boost, below it the second DevKit of the power logger" width="300"></p>
 
-*The breadboard prototype ([parts](docs/breadboard.md), [wiring](docs/wiring.md)). Left, stage 1 on USB: the light shows the hub's state – here yellow, "Working until 19:41" on the e-ink sign. Right, stage 2 on the 18650 cell (2026-12-03): green, "Herein · bis 19:00" – come in, until 19:00 – with the battery level the light draws into the sign's footer.*
+*The breadboard prototype ([parts](docs/breadboard.md), [wiring](docs/wiring.md)). Left, stage 1 on USB: the light shows the hub's state – here yellow, "Working until 19:41" on the e-ink sign. Right, stage 2 on the 18650 cell (2026-12-03): green, "Come in · until 19:00", with the battery level the light draws into the sign's footer.*
 
 ```mermaid
 flowchart LR
