@@ -1,5 +1,5 @@
 pkgbase = doormutex-companion-bin
-	pkgdesc = Desktop companion for the doormutex traffic light (microphone, camera, screen lock) with the KDE Plasma widget
+	pkgdesc = Desktop companion for the DoorMutex traffic light (microphone, camera, screen lock) with the KDE Plasma widget
 	pkgver = 0.0.0
 	pkgrel = 1
 	url = https://github.com/padalton/doormutex

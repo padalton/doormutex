@@ -75,7 +75,7 @@ jobs:
           git clone ssh://aur@aur.archlinux.org/doormutex-companion-bin.git aur
           cp packaging/aur/doormutex-companion-bin/PKGBUILD packaging/aur/doormutex-companion-bin/.SRCINFO aur/
           cd aur
-          git config user.name "doormutex release bot"
+          git config user.name "DoorMutex release bot"
           git config user.email "noreply@github.com"
           git add PKGBUILD .SRCINFO
           if git diff --cached --quiet; then echo "AUR already up to date"; exit 0; fi

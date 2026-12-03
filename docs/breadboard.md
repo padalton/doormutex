@@ -208,7 +208,7 @@ cell ─ TP4056 ─ OUT+ ──► VIN+ [INA228 15 mΩ] VIN− ──► bq24074
 
 - **Only GND is shared.** The logger DevKit runs on its own USB supply; its 3V3 goes to the INA228 and nowhere else.
 - **The plus lead, not the supply line:** in the battery lead the logger sees discharging (positive) and charging (negative), including the charger's own draw. Between the bq24074's OUT and the buck-boost it would miss both.
-- **Check:** the logger's console prints voltage, current and charge every 10 s; in Home Assistant the device *doormutex power logger* shows up under *Discovered*. First reading of the breadboard light on the cell (Wi-Fi connected, one lamp lit): about 9–10 mA at 4.0 V.
+- **Check:** the logger's console prints voltage, current and charge every 10 s; in Home Assistant the device *DoorMutex power logger* shows up under *Discovered*. First reading of the breadboard light on the cell (Wi-Fi connected, one lamp lit): about 9–10 mA at 4.0 V.
 
 ```bash
 cd firmware/esphome

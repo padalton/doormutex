@@ -1,6 +1,6 @@
 # Hub
 
-The hub is the brain of doormutex: it collects signals (manual overrides, the desktop companion, the calendar, working hours, webhooks), decides the traffic light state and publishes it via REST/SSE and MQTT, including Home Assistant discovery.
+The hub is the brain of DoorMutex: it collects signals (manual overrides, the desktop companion, the calendar, working hours, webhooks), decides the traffic light state and publishes it via REST/SSE and MQTT, including Home Assistant discovery.
 
 See the [project README](../README.md) for the full concept and the [OpenAPI spec](../api/openapi.yaml) for the API.
 

@@ -29,6 +29,6 @@
 
   "google.opening": "Opening the browser – sign in with the Google account for \"{account}\". If it doesn't open, use this address:",
   "google.done": "Google account \"{account}\" is connected. The hub reads the calendar now.",
-  "google.page": "doormutex: signed in. You can close this tab.",
+  "google.page": "DoorMutex: signed in. You can close this tab.",
   "google.failed": "Google sign-in failed"
 }

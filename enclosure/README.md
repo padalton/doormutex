@@ -1,5 +1,5 @@
 <!--
-SPDX-FileCopyrightText: 2026 The doormutex contributors
+SPDX-FileCopyrightText: 2026 The DoorMutex contributors
 SPDX-License-Identifier: CC-BY-SA-4.0
 -->
 

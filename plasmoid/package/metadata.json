@@ -3,8 +3,8 @@
     "X-Plasma-API-Minimum-Version": "6.0",
     "KPlugin": {
         "Id": "org.doormutex.trafficlight",
-        "Name": "doormutex",
-        "Name[de]": "doormutex",
+        "Name": "DoorMutex",
+        "Name[de]": "DoorMutex",
         "Description": "Traffic light for your door: state, override, pomodoro and today's plan",
         "Description[de]": "Ampel für deine Tür: Zustand, manuell setzen, Pomodoro und Tagesplan",
         "Icon": "user-busy",
@@ -14,7 +14,7 @@
         "Website": "https://github.com/padalton/doormutex",
         "Authors": [
             {
-                "Name": "The doormutex contributors"
+                "Name": "The DoorMutex contributors"
             }
         ]
     }

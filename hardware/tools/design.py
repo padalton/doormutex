@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 The doormutex contributors
+# SPDX-FileCopyrightText: 2026 The DoorMutex contributors
 # SPDX-License-Identifier: CERN-OHL-S-2.0
 """PCB v1 of the doormutex light as a netlist: every part, every pin.
 

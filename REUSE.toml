@@ -3,21 +3,21 @@ version = 1
 
 [[annotations]]
 path = ["**"]
-SPDX-FileCopyrightText = "2026 The doormutex contributors"
+SPDX-FileCopyrightText = "2026 The DoorMutex contributors"
 SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]
 path = ["hardware/**", "enclosure/**"]
-SPDX-FileCopyrightText = "2026 The doormutex contributors"
+SPDX-FileCopyrightText = "2026 The DoorMutex contributors"
 SPDX-License-Identifier = "CERN-OHL-S-2.0"
 
 [[annotations]]
 path = ["**/*.md", "docs/**", "site/**/*.md"]
-SPDX-FileCopyrightText = "2026 The doormutex contributors"
+SPDX-FileCopyrightText = "2026 The DoorMutex contributors"
 SPDX-License-Identifier = "CC-BY-SA-4.0"
 
 # Code that generates the wiring drawings and video
 [[annotations]]
 path = ["docs/wiring/**/*.mjs", "docs/wiring/video/*.json", "docs/wiring/video/.gitignore"]
-SPDX-FileCopyrightText = "2026 The doormutex contributors"
+SPDX-FileCopyrightText = "2026 The DoorMutex contributors"
 SPDX-License-Identifier = "Apache-2.0"

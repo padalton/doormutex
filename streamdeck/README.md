@@ -2,7 +2,7 @@
 
 Keys that show the light live and switch it – in [OpenDeck](https://github.com/nekename/OpenDeck) on Linux and in Elgato's Stream Deck app on Windows and macOS. One plugin for all three: it speaks the Stream Deck SDK's WebSocket protocol and is a native Go binary, so no Node.js is needed (OpenDeck's Flatpak has none).
 
-<p><img src="../docs/images/streamdeck-opendeck.png" alt="OpenDeck with the doormutex keys: red lamp lit, yellow and green dark; status &quot;Do not disturb until 09:28&quot;; pomodoro &quot;Work 24:22&quot;; a small traffic light with the Auto ring" width="600"></p>
+<p><img src="../docs/images/streamdeck-opendeck.png" alt="OpenDeck with the DoorMutex keys: red lamp lit, yellow and green dark; status &quot;Do not disturb until 09:28&quot;; pomodoro &quot;Work 24:22&quot;; a small traffic light with the Auto ring" width="600"></p>
 
 ## Keys
 
@@ -21,10 +21,10 @@ A key that can't reach the hub says so ("Hub offline"); before the hub is set up
 2. Install it:
    - **OpenDeck:** *Plugins* → *Install from file*.
    - **Elgato app:** double-click the file.
-3. Drag the doormutex actions onto keys. In the settings below the keys (the *property inspector*):
+3. Drag the DoorMutex actions onto keys. In the settings below the keys (the *property inspector*):
    - each **Lamp** key: the colour and *for how long* (15 min … 2 h, until the current event ends, until the end of the work day, until the next automatic change, until switched back);
    - each **Pomodoro** key: work and break minutes;
-   - once, for all doormutex keys, the **hub**: address (`https://…` or `http://hub:8080`), token and profile.
+   - once, for all DoorMutex keys, the **hub**: address (`https://…` or `http://hub:8080`), token and profile.
 
 The token needs full access: in the web UI *Settings → Add a phone* (not "view only"), or on the hub `doormutex-hub token create streamdeck office`. The Stream Deck software keeps it in its plugin settings; the plugin never logs it.
 

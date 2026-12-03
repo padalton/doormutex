@@ -1,4 +1,4 @@
-# doormutex 🚦
+# DoorMutex 🚦
 
 *A mutex for your door.*
 
@@ -87,7 +87,7 @@ The target, sorted by priority. Not all of it exists yet – the [roadmap](#road
 - **ESPHome example config** for builds on mains power ("bring your own lamp")
 - **Prometheus metrics** and a Grafana dashboard (meeting statistics)
 - **Wi-Fi 6 TWT** on the ESP32-C6 for longer battery life, if the router supports it
-- Companion for Windows/macOS, GNOME extension
+- Companion for Windows/macOS, GNOME extension – not on the author's own list, pull requests are welcome
 - "Tell me when free" push (ntfy) – for families who don't just text anyway
 
 ### Won't – on purpose
@@ -325,7 +325,7 @@ Implemented in [`plasmoid/`](plasmoid/) – on the [KDE Store](https://store.kde
 
 Implemented in [`streamdeck/`](streamdeck/) – one plugin for [OpenDeck](https://github.com/nekename/OpenDeck) on Linux and Elgato's app on Windows/macOS, a native Go binary (no Node.js). Install the release's `doormutex-X.Y.Z.streamDeckPlugin` (OpenDeck: *Plugins → Install from file*).
 
-<p><img src="docs/images/streamdeck-opendeck.png" alt="OpenDeck with the doormutex keys: red lamp lit, yellow and green dark; status &quot;Do not disturb until 09:28&quot;; pomodoro &quot;Work 24:22&quot;; a small traffic light with the Auto ring" width="600"></p>
+<p><img src="docs/images/streamdeck-opendeck.png" alt="OpenDeck with the DoorMutex keys: red lamp lit, yellow and green dark; status &quot;Do not disturb until 09:28&quot;; pomodoro &quot;Work 24:22&quot;; a small traffic light with the Auto ring" width="600"></p>
 
 - **Lamp keys** (red, yellow, green, off): lit when the light shows that lamp, blinking phases blink along. Pressing one sets the status for the key's duration (15 min … until the next automatic change), pressing the set lamp again returns to automatic; a ring and "until 14:30" mark it.
 - **Automatic:** a small traffic light with the current pattern, ringed while the light runs automatically; pressing clears the override.
@@ -720,6 +720,8 @@ In repositories of their own: the project homepage [doormutex-site](https://gith
   - hardware and enclosure: [CERN-OHL-S-2.0](LICENSES/CERN-OHL-S-2.0.txt)
   - docs and photos: [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt)
 - **Third-party licences:** all dependencies so far are permissive (Go modules: BSD-3, MIT/Apache-2.0, Paho under EPL-2.0/EDL-1.0; ESP-IDF: Apache-2.0; KiCad libraries: CC BY-SA with an exception for designs; the enclosure uses no library). Shipping binaries or devices only requires including their notices. To keep it that way: no GPL e-paper drivers (e.g. GxEPD2) in the firmware, and fonts under the OFL.
+- **How it is developed:** by a software developer with many years of experience, using AI as a tool – agentic development, not vibe coding. The idea, the feature set and every decision come from a human; the [decision log](#decision-log) records each one with its reason. Tests and CI for every component, the API contract and the data-sheet review of the circuit are part of that.
+- **Contributing:** issues and pull requests are welcome – for example a companion for Windows or macOS, which the project does not have.
 - **How it differs:** busylights (Luxafor, Kuando), PresenceLight and countless "on air" lamps mostly show "in a call yes/no" at the desk. This one is for the family: a traffic light you can see from a distance, with times, a rule engine with many sources and a failsafe, Linux first, and battery-capable open hardware.
 
 ## Roadmap
@@ -805,7 +807,7 @@ Answered since: the project domain and homepage (doormutex.org, see [Google sign
 | 2026-10-29 | Licences confirmed: Apache-2.0 (software, firmware), CERN-OHL-S-2.0 (hardware, enclosure), CC BY-SA 4.0 (docs); REUSE-compliant | real open source, OSHWA certification for marketing |
 | 2026-10-29 | Matter over Wi-Fi as an additional interface, uncertified and without the logo | Apple Home, Google Home and Alexa without HA; certification is expensive |
 | 2026-10-29 | mDNS name `doormutex[-<name>].local` | English project name, several lights per network |
-| 2026-10-29 | Project renamed from the working title office-traffic-light to **doormutex** | the old name already existed on GitHub and was too narrow for room mode; a mutex lets only one into the critical section |
+| 2026-10-29 | Project renamed from the working title office-traffic-light to **DoorMutex** | the old name already existed on GitHub and was too narrow for room mode; a mutex lets only one into the critical section |
 | 2026-10-30 | Implemented the review rules in the hub (PR m1-rules). Fault is reported as status `away` with phase `fault`; calendar kind `meeting` became `video_call` | `away` keeps HA automations simple (nobody to disturb is known); the kind name matches the README table |
 | 2026-10-30 | Profiles: one service per profile, profile chosen by the token or `?profile=`; MQTT topics and HA devices per profile (`doormutex/<profile>/…`, `sensor.doormutex_<profile>_…`); HA control via `select` (indefinite override – refined below, `auto` clears) and `text` (message) | the same client works for every profile; a teenager's token can't touch the office |
 | 2026-10-30 | Google Calendar: own HTTP client against the Calendar API (no Google SDK), `x/oauth2` with PKCE; scope `calendar.events.readonly`; titles are not even requested; login via loopback or pasting the redirect address; accounts fail independently (last good events are kept) | small dependency footprint, testable with `httptest`; works when the hub runs in Docker on another machine |
@@ -855,5 +857,6 @@ Answered since: the project domain and homepage (doormutex.org, see [Google sign
 | 2026-11-27 | Stage 2 runs on the breadboard: TP4056 protection, bq24074, MAX17048 and TPS63020 on an 18650; firmware with CHG/PGOOD pins and LED reference 5000 mV. Yellow LED on 47 Ω plus per-colour levels (74 / 100 / 53 %), `lamps` console command to balance them. INA228 power logger on the spare DevKit with ESPHome instead of our own firmware | the light draws ~10 mA from the cell with Wi-Fi up and one lamp lit. Two lessons for the schematic: a poor ground contact let the Wi-Fi start (300–500 mA) reset the ESP32-C6 in a loop – the PCB needs a solid ground plane and a bulk capacitor at the module; and LEDs of one series can still be far apart in brightness. ESPHome already supports the INA228 including its charge and energy counters |
 | 2026-11-27 | Google: the reference build's OAuth client is published ("In production"), verification of the scope `calendar.events.readonly` is submitted | ends the 7-day expiry of the refresh tokens (stage 1); the verification takes away the warning at sign-in and the 100-user cap, and the shared project client (stage 2) needs it |
 | 2026-12-03 | Google has verified the OAuth client: branding and data access | stage 1 is complete; with justification, demo video, homepage, privacy policy and terms in place it took Google less than a week |
+| 2026-12-03 | The name is written **DoorMutex** – camel case – in texts and user interfaces. Lower case stays where it is an identifier: domain, repository, package and binary names, commands, MQTT topics, entity IDs. The copper wordmark on PCB v1 stays as it was ordered | two words joined into one; one spelling everywhere also helps people and search engines recognise it |
 | 2026-11-27 | PCB v1 reviewed against the data sheets before the first order ([findings](hardware/README.md#review-before-the-first-order)): placement file with JLCPCB's bottom-side rotations and pad centres; the paths that carry current laid by hand on the outer layers and checked by a script (`check_power.py`); ground plane on the inner layer next to the parts; top-view light sensor; green LED on 100 Ω; the enclosure's collision check runs against every part of the real board | an autorouter connects everything but knows nothing about amps: 3.3 V reached the ESP32 through 0.37 Ω. And a position file in KiCad's convention would have had JLCPCB place every IC on the back turned by 180° |
 | 2026-11-30 | PCB v1 ordered at JLCPCB on 2026-11-27 (tag `pcb-v1.0-ordered`): five boards, four assembled. The 18650 holder is soldered by hand – JLCPCB left it off the boards, it does not go through their 240 °C reflow ([details](hardware/README.md#check-before-ordering)) | the other way out, low-temperature solder paste for the whole board, costs more and weakens every joint, also those of the USB socket and the buttons; two solder tabs are less work than the e-paper socket, which is soldered by hand anyway |

@@ -6,7 +6,7 @@ There are two ways to switch the light from a Stream Deck: the **plugin** with l
 
 See [streamdeck/README.md](../streamdeck/README.md): lamp keys that light up with the light, automatic, status and pomodoro. It runs in [OpenDeck](https://github.com/nekename/OpenDeck) on Linux and in Elgato's app on Windows/macOS.
 
-<p><img src="images/streamdeck-opendeck.png" alt="OpenDeck with the doormutex keys" width="600"></p>
+<p><img src="images/streamdeck-opendeck.png" alt="OpenDeck with the DoorMutex keys" width="600"></p>
 
 The Stream Deck needs a udev rule to be usable without root. The file and instructions are in the [OpenDeck README](https://github.com/nekename/OpenDeck); a Flatpak can't install udev rules itself.
 

@@ -131,7 +131,7 @@ func (l *Logind) Inhibit() error {
 	}
 	var fd dbus.UnixFD
 	err := l.conn.Object(login1, login1Path).Call(managerIfc+".Inhibit", 0,
-		inhibitWhat, "doormutex", "Sign off at the doormutex hub", "delay").Store(&fd)
+		inhibitWhat, "DoorMutex", "Sign off at the DoorMutex hub", "delay").Store(&fd)
 	if err != nil {
 		return fmt.Errorf("logind inhibit: %w", err)
 	}
@@ -208,7 +208,7 @@ func (n *Notifier) Notify(summary, body string, actions map[string]string, onAct
 	n.mu.Unlock()
 	var id uint32
 	err := n.conn.Object(notifyName, notifyPath).Call(notifyIfc+".Notify", 0,
-		"doormutex", replaces, "traffic-light", summary, body, list, hints, int32(8000)).Store(&id)
+		"DoorMutex", replaces, "traffic-light", summary, body, list, hints, int32(8000)).Store(&id)
 	if err != nil {
 		return err
 	}

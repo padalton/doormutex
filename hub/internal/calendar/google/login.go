@@ -56,7 +56,7 @@ func Login(ctx context.Context, conf oauth2.Config, in io.Reader, out io.Writer)
 			errc <- err
 			return
 		}
-		_, _ = io.WriteString(w, "doormutex: signed in. You can close this tab.\n")
+		_, _ = io.WriteString(w, "DoorMutex: signed in. You can close this tab.\n")
 		codes <- code
 	})}
 	go func() { _ = srv.Serve(ln) }()

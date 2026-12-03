@@ -131,9 +131,9 @@ size_t dm_discovery(const dm_device_t *dev, char *topic, size_t topic_cap, char 
     cJSON *ids = cJSON_AddArrayToObject(device, "identifiers");
     cJSON_AddItemToArray(ids, cJSON_CreateString(base));
     char name[64];
-    snprintf(name, sizeof(name), "doormutex light %s", dev->profile);
+    snprintf(name, sizeof(name), "DoorMutex light %s", dev->profile);
     cJSON_AddStringToObject(device, "name", name);
-    cJSON_AddStringToObject(device, "manufacturer", "doormutex");
+    cJSON_AddStringToObject(device, "manufacturer", "DoorMutex");
     cJSON_AddStringToObject(device, "model", dev->model);
     cJSON_AddStringToObject(device, "sw_version", dev->firmware);
     // Link the light to its profile's hub device in HA's device page.
@@ -147,7 +147,7 @@ size_t dm_discovery(const dm_device_t *dev, char *topic, size_t topic_cap, char 
     cJSON_AddStringToObject(device, "via_device", via);
 
     cJSON *origin = cJSON_AddObjectToObject(root, "origin");
-    cJSON_AddStringToObject(origin, "name", "doormutex firmware");
+    cJSON_AddStringToObject(origin, "name", "DoorMutex firmware");
     cJSON_AddStringToObject(origin, "sw_version", dev->firmware);
     cJSON_AddStringToObject(origin, "support_url", SUPPORT_URL);
 

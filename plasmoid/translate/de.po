@@ -1,5 +1,5 @@
 # German translation of the doormutex Plasma widget.
-# SPDX-FileCopyrightText: 2026 The doormutex contributors
+# SPDX-FileCopyrightText: 2026 The DoorMutex contributors
 # SPDX-License-Identifier: Apache-2.0
 #
 msgid ""
@@ -7,7 +7,7 @@ msgstr ""
 "Project-Id-Version: doormutex-plasmoid\n"
 "Report-Msgid-Bugs-To: https://github.com/padalton/doormutex/issues\n"
 "PO-Revision-Date: 2026-10-30 10:00+0100\n"
-"Last-Translator: The doormutex contributors\n"
+"Last-Translator: The DoorMutex contributors\n"
 "Language-Team: German\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
@@ -241,8 +241,8 @@ msgid "Hub not reachable"
 msgstr "Hub nicht erreichbar"
 
 #: ../package/contents/ui/main.qml
-msgid "doormutex: %1"
-msgstr "doormutex: %1"
+msgid "DoorMutex: %1"
+msgstr "DoorMutex: %1"
 
 #: ../package/contents/ui/main.qml
 msgid "Fault"

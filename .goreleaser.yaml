@@ -71,12 +71,12 @@ nfpms:
   - id: companion
     ids: [companion]
     package_name: doormutex-companion
-    vendor: The doormutex contributors
+    vendor: The DoorMutex contributors
     homepage: https://github.com/padalton/doormutex
-    maintainer: The doormutex contributors <https://github.com/padalton/doormutex/issues>
+    maintainer: The DoorMutex contributors <https://github.com/padalton/doormutex/issues>
     description: |-
-      Desktop companion for the doormutex traffic light.
-      Reports microphone, camera and screen lock to the doormutex hub and
+      Desktop companion for the DoorMutex traffic light.
+      Reports microphone, camera and screen lock to the DoorMutex hub and
       signs off before suspend and shutdown. Includes the KDE Plasma 6 widget.
     license: Apache-2.0
     section: utils

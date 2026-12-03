@@ -22,7 +22,7 @@ substitutions:
 
 esphome:
   name: ${name}
-  friendly_name: doormutex power logger
+  friendly_name: DoorMutex power logger
   project:
     name: doormutex.power-logger
     version: "0.1.0"

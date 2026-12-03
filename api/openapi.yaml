@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: doormutex hub API
+  title: DoorMutex hub API
   version: 0.2.0
   summary: Contract between the hub, the desktop companion, the Plasma widget and the Stream Deck plugin.
   description: |

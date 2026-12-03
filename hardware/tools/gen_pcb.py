@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 The doormutex contributors
+# SPDX-FileCopyrightText: 2026 The DoorMutex contributors
 # SPDX-License-Identifier: CERN-OHL-S-2.0
 """Creates hardware/doormutex.kicad_pcb from design.py: outline, layers,
 footprints with their nets, and a first placement by zones.

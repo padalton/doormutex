@@ -221,8 +221,8 @@ PlasmoidItem {
 
     Plasmoid.icon: "user-busy"
     Plasmoid.status: hubState && hubState.status !== "away" ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.PassiveStatus
-    toolTipMainText: problem !== "" ? i18n("doormutex: %1", problem)
-        : hubState ? (hubState.phase === "fault" ? i18n("Fault") : statusText[hubState.status]) : "doormutex"
+    toolTipMainText: problem !== "" ? i18n("DoorMutex: %1", problem)
+        : hubState ? (hubState.phase === "fault" ? i18n("Fault") : statusText[hubState.status]) : "DoorMutex"
     toolTipSubText: hubState ? describe(hubState) + (hubState.until ? " · " + i18n("until %1", time(hubState.until)) : "") : ""
 
     compactRepresentation: CompactRepresentation {}

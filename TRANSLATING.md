@@ -1,6 +1,6 @@
-# Translating doormutex
+# Translating DoorMutex
 
-doormutex is written in English; German is maintained alongside. Every other language is welcome – a translation is a plain text file, no programming needed. Missing texts fall back to English, so a partial translation already helps.
+DoorMutex is written in English; German is maintained alongside. Every other language is welcome – a translation is a plain text file, no programming needed. Missing texts fall back to English, so a partial translation already helps.
 
 | Part | Files | Format |
 |---|---|---|

@@ -169,7 +169,7 @@ function renderState(st) {
   const p = st.pomodoro;
   $("#pomo-info").textContent = !p ? ""
     : t(p.end ? "state.pomodoro_until" : "state.pomodoro", { work: fmtDur(p.work), break: fmtDur(p.break), time: fmtTime(p.end) });
-  document.title = `${statusText(st.status)} · doormutex`;
+  document.title = `${statusText(st.status)} · DoorMutex`;
   renderEink();
 }
 

@@ -3,7 +3,7 @@
 #   install -Dm644 doormutex-companion.service ~/.config/systemd/user/doormutex-companion.service
 #   systemctl --user daemon-reload && systemctl --user enable --now doormutex-companion
 [Unit]
-Description=doormutex companion (microphone, camera and screen lock for the traffic light)
+Description=DoorMutex companion (microphone, camera and screen lock for the traffic light)
 Documentation=https://github.com/padalton/doormutex/tree/main/companion
 PartOf=graphical-session.target
 After=graphical-session.target pipewire.service

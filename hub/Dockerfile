@@ -12,7 +12,7 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
 
 FROM gcr.io/distroless/static-debian12:nonroot
 LABEL org.opencontainers.image.source="https://github.com/padalton/doormutex" \
-      org.opencontainers.image.description="doormutex hub: rule engine, API, MQTT and Home Assistant discovery"
+      org.opencontainers.image.description="DoorMutex hub: rule engine, API, MQTT and Home Assistant discovery"
 COPY --from=build /out/doormutex-hub /usr/local/bin/doormutex-hub
 COPY --from=build --chown=nonroot:nonroot /out/data /data
 VOLUME ["/data"]
