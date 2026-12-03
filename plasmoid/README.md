@@ -12,7 +12,7 @@ A KDE Plasma 6 widget for the panel or the desktop: a mini traffic light as the 
 ## Install
 
 - **[KDE Store](https://store.kde.org/p/2380911):** *Add Widgets → Get New Widgets → Download New Plasma Widgets*, search for *doormutex*.
-- **With the companion package** (AUR `doormutex-companion-bin`, `.deb`, `.rpm`): the widget is installed system-wide to `/usr/share/plasma/plasmoids/` – nothing else to do.
+- **With the companion package** (`.pkg.tar.zst` for Arch, `.deb`, `.rpm`): the widget is installed system-wide to `/usr/share/plasma/plasmoids/` – nothing else to do.
 - **Release file:** `doormutex-X.Y.Z.plasmoid` from the [releases](https://github.com/padalton/doormutex/releases):
 
   ```bash

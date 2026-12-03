@@ -1,6 +1,8 @@
 # Android: web app, shortcuts, tiles and automations
 
-No native app yet (it's planned: [#28](https://github.com/padalton/doormutex/issues/28)): an Android phone controls a doormutex light with the hub's web app and – for one-tap buttons, Quick Settings tiles and automations – with free apps that call the hub API. Everything uses a token that is limited to what the phone needs.
+An Android phone controls a doormutex light with the hub's web app and – for one-tap buttons, Quick Settings tiles and automations – with free apps that call the hub API. Everything uses a token that is limited to what the phone needs.
+
+For a look at the home screen instead of opening anything there is also a native app with widgets: [doormutex-android](https://github.com/padalton/doormutex-android) (its own repository; in a closed test on Google Play, not in the store yet). It pairs with the QR code from step 1. This guide covers everything that works without it.
 
 ## 1. A token for the phone
 

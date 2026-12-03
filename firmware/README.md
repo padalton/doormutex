@@ -2,7 +2,7 @@
 
 ESP-IDF (C) for the ESP32-C6 traffic light. **Smart hub, dumb light:** the hub publishes the state with the lamp pattern via MQTT; the light shows it, reports battery and signal, and blinks yellow by itself when it can't trust the hub any more.
 
-> **Status: runs on the breadboard (stage 1).** LEDs, e-ink, light sensor, Wi-Fi, MQTT, the hub's state and Home Assistant work on an ESP32-C6-DevKitC-1 ([breadboard prototype](../docs/breadboard.md)). The battery (stage 2) is still to come. What's real and what's stubbed is listed [below](#status).
+> **Status: runs on the breadboard, on USB (stage 1) and on an 18650 cell (stage 2).** LEDs, e-ink, light sensor, Wi-Fi, MQTT, the hub's state, fuel gauge, charger status and Home Assistant work on an ESP32-C6-DevKitC-1 ([breadboard prototype](../docs/breadboard.md)). Away mode, the battery-empty shutdown and OTA are still to come, and so are the [changes for PCB v1](../hardware/README.md#before-the-firmware-runs-on-it). What's real and what's stubbed is listed [below](#status).
 
 ## Layout
 
@@ -19,14 +19,14 @@ firmware/
 │   ├── dm_telemetry/      MAX17048 fuel gauge, charger pins
 │   └── dm_eink/           SSD1681 panel – interface only
 ├── test/host/             unit tests (CMake + gcc, cJSON fetched)
-├── esphome/               ESPHome example for mains-powered builds
+├── esphome/               ESPHome: example for mains-powered builds, INA228 power logger
 ├── partitions.csv         4 MB: NVS + two OTA slots
 └── sdkconfig.defaults     esp32c6, light sleep, USB console
 ```
 
 ## Build
 
-With ESP-IDF v5.5 installed:
+With ESP-IDF v5.5 installed (v6.x doesn't build it: the `json` component the firmware uses is no longer part of ESP-IDF there):
 
 ```bash
 cd firmware
@@ -61,17 +61,17 @@ They cover the RFC 3339 parser, the state document (incl. the README example and
 
 ## Pins (breadboard defaults)
 
-ESP32-C6-DevKitC-1. All pins are in `idf.py menuconfig → doormutex → Pins`. **To be verified on the breadboard** – the assignment lands in the schematic afterwards. Wiring diagrams: [docs/wiring.md](../docs/wiring.md).
+ESP32-C6-DevKitC-1. All pins are in `idf.py menuconfig → doormutex → Pins`. They have proven themselves on the breadboard, and [PCB v1](../hardware/README.md#before-the-firmware-runs-on-it) keeps them – except e-ink RST and BUSY, which move to GPIO 14 and 15 there (the MINI module has no GPIO 10/11). Wiring diagrams: [docs/wiring.md](../docs/wiring.md).
 
 | Function | GPIO | Note |
 |---|---|---|
 | Red / yellow / green (MOSFET gates) | 2 / 3 / 6 | LP GPIOs, so the LP core could blink them in deep sleep later. 10 kΩ gate pull-down keeps them dark during boot |
 | I²C SDA / SCL | 22 / 23 | MAX17048 fuel gauge (0x36), VEML7700 light sensor (0x10) – STEMMA QT |
 | E-ink DIN / CLK / CS / DC / RST / BUSY | 18 / 19 / 20 / 21 / 10 / 11 | Waveshare 1.54″ V2 (SSD1681) |
-| Charger CHG / PGOOD | – (off) | stage 2 (BQ24074): both open-drain, active low |
+| Charger CHG / PGOOD | – (off); 7 / 17 in stage 2 | BQ24074: both open-drain, active low. Set them in menuconfig for the battery build ([wiring, step 12](../docs/wiring.md#step-12-charge-status)) |
 | USB D− / D+ | 12 / 13 | native USB: flashing, console, Improv |
 
-Kept free: 4, 5, 8, 9, 15 (strapping; 8 is the DevKit's RGB LED, 9 the BOOT button), 0/1 (32 kHz crystal for more precise light sleep), 16/17 (UART0).
+Kept free: 4, 5, 8, 9, 15 (strapping; 8 is the DevKit's RGB LED, 9 the BOOT button), 0/1 (32 kHz crystal for more precise light sleep), 16 (UART0 TX: boot messages; 17, UART0 RX, is free only in stage 1).
 
 ## Setup
 
@@ -163,7 +163,7 @@ The [ESPHome variant](#esphome-mains-power) has the same built in: `reboot_timeo
 
 | Mode | Behaviour | Status |
 |---|---|---|
-| Active | Wi-Fi modem sleep (listen interval 3 beacons), automatic light sleep, permanent MQTT; LEDC keeps running in light sleep on the RC_FAST clock (`LEDC_SLEEP_MODE_KEEP_ALIVE`) | configured, **current not measured yet** |
+| Active | Wi-Fi modem sleep (listen interval 3 beacons), automatic light sleep, permanent MQTT; LEDC keeps running in light sleep on the RC_FAST clock (`LEDC_SLEEP_MODE_KEEP_ALIVE`) | runs on the cell; first measurement about 9–10 mA at 4.0 V with one lamp lit ([power logger](../docs/breadboard.md#power-logger-ina228)). Not measured in detail yet |
 | Away (PC locked) | LEDs off, deep sleep, poll every 2 min | TODO |
 | Battery empty | "battery empty" on the e-ink, then off (~3.3 V) | TODO |
 | USB | no saving needed; the cell is charged or held | reported via PGOOD |
@@ -172,7 +172,7 @@ LED brightness: duty = brightness² (perceived brightness), scaled down by (3.0 
 
 **Ambient light:** with a VEML7700 the brightness setting applies to a normally lit room (about 200 lx); the light dims to a quarter of it in the dark and gets up to twice as bright in sunlight (capped at 100 %), on a logarithmic curve like the eye. Without the sensor the setting applies as is. The value goes to Home Assistant as *Illuminance*.
 
-**Per-lamp level:** `menuconfig → doormutex → LEDs → Red/Yellow/Green level` evens out LEDs of different efficiency (default 100 %).
+**Per-lamp level:** `menuconfig → doormutex → LEDs → Red/Yellow/Green level` evens out LEDs of different efficiency (default 100 %; the breadboard's LEDs want 74 / 100 / 53 %, see [wiring, step 3](../docs/wiring.md#step-3-leds-with-series-resistors)).
 
 **E-ink orientation:** upright with the Waveshare module's connector at the bottom (its print readable); `menuconfig → doormutex → E-ink → connector at the top` turns the picture for the other way round.
 
@@ -187,15 +187,16 @@ LED brightness: duty = brightness² (perceived brightness), scaled down by (3.0 
 | Wi-Fi, MQTT (Last Will, chunked messages, reconnect), SNTP | ✅ on the breadboard (state, hub online, e-ink frame received) |
 | Improv serial + console + NVS settings | ✅ on the breadboard (Improv from a script; not tried with ESP Web Tools yet) |
 | HA discovery + telemetry | ✅ on the breadboard: the device and its entities appear in Home Assistant |
-| MAX17048, charger pins | ✅ real, untested |
+| MAX17048, charger pins | ✅ on the breadboard (stage 2): battery level, voltage, charging and USB power in Home Assistant |
 | OTA rollback confirmation | ✅ the first state from the hub marks the image valid |
 | E-ink (SSD1681) | ✅ on the breadboard: own driver from the datasheet, full refresh (~1.4 s) per new frame, panel in deep sleep between; partial refresh TODO |
-| Battery on the e-ink sign | ✅ host-tested: the light draws its battery (level, bolt while charging, percentage) into the hub's footer, pixel for pixel like the hub's renderer – the pieces are generated from it (`hub/internal/eink/battery_c_test.go`), the host tests compare with frames the hub rendered. Redrawn only when the battery appears or disappears, charging starts or stops, or the percentage moves by 5 points |
+| Battery on the e-ink sign | ✅ host-tested and on the breadboard (stage 2): the light draws its battery (level, bolt while charging, percentage) into the hub's footer, pixel for pixel like the hub's renderer – the pieces are generated from it (`hub/internal/eink/battery_c_test.go`), the host tests compare with frames the hub rendered. Redrawn only when the battery appears or disappears, charging starts or stops, or the percentage moves by 5 points |
 | Light sensor (VEML7700) → brightness | ✅ on the breadboard: auto range, power-saving mode, brightness follows the room (below) |
 | Away mode / deep sleep, battery-empty cut-off | ⏳ TODO |
 | OTA download (`ota <url>`) | ⏳ TODO |
 | Info button | ⏳ TODO |
-| ESP Web Tools manifest + flasher page | ⏳ next step |
+| ESP Web Tools manifest + flasher page | ⏳ TODO |
+| PCB v1: pins, MAX17055 driver, LED supply from SYS and the rest | ⏳ TODO – [the list](../hardware/README.md#before-the-firmware-runs-on-it) |
 
 ### Known issues
 
