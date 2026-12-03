@@ -2,6 +2,10 @@
 
 *A mutex for your door.*
 
+<p><img src="enclosure/images/assembly.png" alt="The enclosure as modelled: a black miniature traffic light with three visored lamps and a small window for the e-ink sign below them" height="320"> <img src="docs/images/breadboard-v2.jpg" alt="The prototype on a breadboard, running on an 18650 cell: green lamp lit, the e-ink sign showing Come in until 19:00" height="320"> <img src="docs/images/web-now.png" alt="The web app: Do not disturb until 14:00, camera in use, with override buttons and a preview of the e-ink sign" height="320"></p>
+
+*The enclosure as it is modelled, the prototype on the breadboard, and the web app. The first circuit boards are being manufactured – a photo of the real light follows.*
+
 **A traffic light for my basement office.** From the hallway the family can see whether it's worth coming downstairs:
 🔴 **red** = meeting, please don't disturb · 🟡 **yellow** = working, come in if it's important · 🟢 **green** = come in · ⚫ **off** = not in the office.
 
