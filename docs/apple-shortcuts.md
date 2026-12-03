@@ -1,6 +1,6 @@
 # iPhone: web app and Apple Shortcuts
 
-No native app, no App Store, no Apple developer account: an iPhone controls a doormutex light with the hub's web app and with Apple's *Shortcuts* app. Both talk to the hub API with a token.
+No native app, no App Store, no Apple developer account: an iPhone controls a DoorMutex light with the hub's web app and with Apple's *Shortcuts* app. Both talk to the hub API with a token.
 
 ## 1. A token for the phone
 

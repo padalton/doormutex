@@ -56,7 +56,7 @@ func Run(ctx context.Context, hub Hub, account string, open func(string) error, 
 	srv := &http.Server{ReadHeaderTimeout: 10 * time.Second, Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		if q.Get("state") != state || (q.Get("code") == "" && q.Get("error") == "") {
-			http.Error(w, "doormutex: unexpected request", http.StatusBadRequest)
+			http.Error(w, "DoorMutex: unexpected request", http.StatusBadRequest)
 			return
 		}
 		var res result
@@ -70,7 +70,7 @@ func Run(ctx context.Context, hub Hub, account string, open func(string) error, 
 		if res.err != "" {
 			msg = t.Failed + ": " + res.err
 		}
-		_, _ = fmt.Fprintf(w, "<!doctype html><meta charset=utf-8><title>doormutex</title><p style=\"font:1.2em sans-serif;margin:3em\">%s</p>", html.EscapeString(msg))
+		_, _ = fmt.Fprintf(w, "<!doctype html><meta charset=utf-8><title>DoorMutex</title><p style=\"font:1.2em sans-serif;margin:3em\">%s</p>", html.EscapeString(msg))
 		select {
 		case results <- res:
 		default:

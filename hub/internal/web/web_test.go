@@ -12,7 +12,7 @@ func TestServesTheApp(t *testing.T) {
 	srv := httptest.NewServer(Handler())
 	defer srv.Close()
 	for path, want := range map[string]string{
-		"/":                     "<title>doormutex</title>",
+		"/":                     "<title>DoorMutex</title>",
 		"/app.js":               "/api/v1/profiles",
 		"/manifest.webmanifest": `"display": "standalone"`,
 		"/sw.js":                "network only",

@@ -29,6 +29,6 @@
 
   "google.opening": "Der Browser öffnet sich – melde dich mit dem Google-Konto für „{account}“ an. Falls er nicht aufgeht, diese Adresse verwenden:",
   "google.done": "Google-Konto „{account}“ ist verbunden. Der Hub liest den Kalender jetzt.",
-  "google.page": "doormutex: angemeldet. Du kannst diesen Tab schließen.",
+  "google.page": "DoorMutex: angemeldet. Du kannst diesen Tab schließen.",
   "google.failed": "Google-Anmeldung fehlgeschlagen"
 }

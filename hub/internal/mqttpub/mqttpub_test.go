@@ -83,7 +83,7 @@ func TestDiscoveryPayload(t *testing.T) {
 	if err := json.Unmarshal(b, &p); err != nil {
 		t.Fatal(err)
 	}
-	if p.Availability != "doormutex/hub/online" || p.StateTopic != "doormutex/teen-room/state" || p.Device["name"] != "doormutex Teen room" {
+	if p.Availability != "doormutex/hub/online" || p.StateTopic != "doormutex/teen-room/state" || p.Device["name"] != "DoorMutex Teen room" {
 		t.Errorf("topics/device: %+v", p)
 	}
 	want := map[string]string{

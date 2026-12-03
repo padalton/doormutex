@@ -16,8 +16,8 @@ if [ "${1:-}" != compile ]; then
 		--sort-by-file --add-location=file -o template.pot ../package/contents/ui/*.qml
 	# Stable between runs, and a header with our licence instead of xgettext's placeholder.
 	sed -i -e '/^"POT-Creation-Date:/d' -e '1,4c\
-# Strings of the doormutex Plasma widget – copy to <lang>.po to translate.\
-# SPDX-FileCopyrightText: 2026 The doormutex contributors\
+# Strings of the DoorMutex Plasma widget – copy to <lang>.po to translate.\
+# SPDX-FileCopyrightText: 2026 The DoorMutex contributors\
 # SPDX-License-Identifier: Apache-2.0' template.pot
 	for po in *.po; do
 		[ -e "$po" ] || continue

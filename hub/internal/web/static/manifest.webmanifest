@@ -1,6 +1,6 @@
 {
-  "name": "doormutex",
-  "short_name": "doormutex",
+  "name": "DoorMutex",
+  "short_name": "DoorMutex",
   "description": "A mutex for your door – traffic light control",
   "start_url": "./",
   "scope": "./",

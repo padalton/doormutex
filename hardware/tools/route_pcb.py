@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 The doormutex contributors
+# SPDX-FileCopyrightText: 2026 The DoorMutex contributors
 # SPDX-License-Identifier: CERN-OHL-S-2.0
 """Routes hardware/doormutex.kicad_pcb with Freerouting and runs the DRC.
 

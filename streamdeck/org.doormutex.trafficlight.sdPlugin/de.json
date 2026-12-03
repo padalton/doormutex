@@ -1,6 +1,6 @@
 {
 	"Description": "Deine Türampel auf dem Stream Deck: Lampentasten, die die Ampel live zeigen und umschalten, Automatik, der Status mit Uhrzeit und ein Pomodoro.",
-	"Name": "doormutex",
+	"Name": "DoorMutex",
 	"org.doormutex.trafficlight.lamp": {
 		"Name": "Lampe",
 		"Tooltip": "Zeigt, ob diese Lampe leuchtet. Drücken setzt sie, nochmal drücken schaltet auf Automatik."

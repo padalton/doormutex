@@ -22,7 +22,7 @@ substitutions:
 
 esphome:
   name: ${name}
-  friendly_name: doormutex ${profile}
+  friendly_name: DoorMutex ${profile}
   project:
     name: doormutex.mains
     version: "0.1.0"

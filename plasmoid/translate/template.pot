@@ -1,5 +1,5 @@
-# Strings of the doormutex Plasma widget – copy to <lang>.po to translate.
-# SPDX-FileCopyrightText: 2026 The doormutex contributors
+# Strings of the DoorMutex Plasma widget – copy to <lang>.po to translate.
+# SPDX-FileCopyrightText: 2026 The DoorMutex contributors
 # SPDX-License-Identifier: Apache-2.0
 #
 #, fuzzy
@@ -241,7 +241,7 @@ msgid "Hub not reachable"
 msgstr ""
 
 #: ../package/contents/ui/main.qml
-msgid "doormutex: %1"
+msgid "DoorMutex: %1"
 msgstr ""
 
 #: ../package/contents/ui/main.qml

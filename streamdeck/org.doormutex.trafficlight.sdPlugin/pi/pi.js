@@ -7,7 +7,7 @@ const T = {
     lamp: "Lampe", red: "Rot – bitte nicht stören", yellow: "Gelb – ich arbeite", green: "Grün – herein",
     off: "Aus – nicht da", duration: "Wie lange", next_change: "Bis zur nächsten automatischen Änderung",
     end_of_event: "Bis der aktuelle Termin endet", end_of_workday: "Bis Arbeitsende", indefinite: "Bis ich zurückschalte",
-    work: "Arbeit (min)", break: "Pause (min)", hub_heading: "Hub – für alle doormutex-Tasten", hub_url: "Adresse",
+    work: "Arbeit (min)", break: "Pause (min)", hub_heading: "Hub – für alle DoorMutex-Tasten", hub_url: "Adresse",
     token: "Token", profile: "Profil", profile_hint: "das Profil des Tokens",
     token_hint: "Ein Token mit vollen Rechten: Weboberfläche → Einstellungen → Handy hinzufügen (nicht „nur ansehen“), oder am Hub: doormutex-hub token create streamdeck office",
   },

@@ -78,7 +78,7 @@ func Discovery(cfg Config, p Profile) (string, []byte) {
 			"value_template": "{{ value_json.message | default('') }}",
 		})
 	}
-	name := "doormutex"
+	name := "DoorMutex"
 	if p.Name != "" {
 		name += " " + p.Name
 	}
@@ -86,12 +86,12 @@ func Discovery(cfg Config, p Profile) (string, []byte) {
 		"device": map[string]any{
 			"identifiers":  []string{base},
 			"name":         name,
-			"manufacturer": "doormutex",
+			"manufacturer": "DoorMutex",
 			"model":        "Hub profile",
 			"sw_version":   cfg.Version,
 		},
 		"origin": map[string]any{
-			"name":        "doormutex hub",
+			"name":        "DoorMutex hub",
 			"sw_version":  cfg.Version,
 			"support_url": supportURL,
 		},
