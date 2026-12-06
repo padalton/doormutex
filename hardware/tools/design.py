@@ -86,7 +86,7 @@ jlc("U2", "BQ24074RGTR", "BQ24074", "C54313", {
 r("R3", "887", "ISET", "GND", B)   # 890 AΩ / 887 Ω = 1.0 A charge current
 r("R4", "1.1k", "ILIM", "GND", B)  # 1610 AΩ / 1.1 kΩ = 1.46 A input limit
 # Safety timer: with TMR open the charger gives up after 5 h (4 h at worst).
-# A worn or large cell behind the PTC, two MOSFETs and the sense resistor
+# A large cell behind the PTC, two MOSFETs and the sense resistor
 # spends long in the constant-voltage phase and can need that long at 1 A.
 # 47 kΩ: 10 × 48 s/kΩ × 47 kΩ = 6.3 h (4.7 h at least), pre-charge 38 min.
 r("R33", "47k", "TMR", "GND", B)

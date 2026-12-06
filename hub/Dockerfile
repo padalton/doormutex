@@ -14,6 +14,8 @@ FROM gcr.io/distroless/static-debian12:nonroot
 LABEL org.opencontainers.image.source="https://github.com/padalton/doormutex" \
       org.opencontainers.image.description="DoorMutex hub: rule engine, API, MQTT and Home Assistant discovery"
 COPY --from=build /out/doormutex-hub /usr/local/bin/doormutex-hub
+# Licences of what is linked into the binary (packaging/notices.go).
+COPY --from=build /src/LICENSE-THIRD-PARTY.txt /usr/share/licenses/doormutex-hub/LICENSE-THIRD-PARTY.txt
 COPY --from=build --chown=nonroot:nonroot /out/data /data
 VOLUME ["/data"]
 EXPOSE 8080

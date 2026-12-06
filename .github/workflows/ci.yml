@@ -21,6 +21,22 @@ jobs:
       - uses: actions/checkout@v5
       - uses: fsfe/reuse-action@v5
 
+  notices:
+    name: Licences · third-party notices
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: hub/go.mod
+          cache-dependency-path: |
+            hub/go.sum
+            companion/go.sum
+      - name: The notices match what the release binaries link
+        run: |
+          go run packaging/notices.go -check \
+            || { echo "::error::LICENSE-THIRD-PARTY.txt is out of date: run go run packaging/notices.go"; exit 1; }
+
   hub-test:
     name: Hub · test
     runs-on: ubuntu-latest
@@ -120,6 +136,7 @@ jobs:
           for a in m["Actions"]:
               paths += [a["Icon"] + ".png", a["States"][0]["Image"] + ".png"]
           paths += [m["Icon"] + ".png", m["CategoryIcon"] + ".png", m["PropertyInspectorPath"]]
+          paths += ["LICENSE", "LICENSE-THIRD-PARTY.txt"]
           missing = [p for p in paths if not os.path.exists(os.path.join(b, p))]
           assert not missing, missing
           json.load(open(os.path.join(b, "de.json")))
@@ -152,6 +169,15 @@ jobs:
           version: "~> v2"
           args: release --snapshot --clean --skip=publish,sign
       - run: ls -l dist build
+      - name: Release files carry the third-party notices
+        run: |
+          n=LICENSE-THIRD-PARTY.txt
+          lacks() { echo "::error::$1 lacks $n"; exit 1; }
+          for f in dist/*.tar.gz; do tar -tzf "$f" | grep -cx "$n" >/dev/null || lacks "$f"; done
+          for f in dist/*.deb; do dpkg-deb -c "$f" | grep -c "/usr/share/licenses/doormutex-companion/$n\$" >/dev/null || lacks "$f"; done
+          for f in dist/*.pkg.tar.zst; do tar --zstd -tf "$f" | grep -c "usr/share/licenses/doormutex-companion/$n\$" >/dev/null || lacks "$f"; done
+          # rpm: the names of the packaged files are in the header
+          for f in dist/*.rpm; do grep -ac "$n" "$f" >/dev/null || lacks "$f"; done
       - name: AUR package matches its .SRCINFO
         run: |
           docker run --rm -v "$PWD/packaging/aur:/aur:ro" archlinux:base-devel bash -c '
@@ -191,3 +217,7 @@ jobs:
           TOKEN=$(docker exec hub doormutex-hub token create ci)
           curl -fsS -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8080/api/v1/profiles | tee /dev/stderr | grep -q '"id":"office"' \
             || { docker logs hub; exit 1; }
+      - name: Image carries the third-party notices
+        run: |
+          docker cp hub:/usr/share/licenses/doormutex-hub/LICENSE-THIRD-PARTY.txt notices.txt
+          test -s notices.txt

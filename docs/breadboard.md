@@ -12,6 +12,8 @@ The first hardware prototype is built from ready-made modules on a breadboard �
 
 > Parts as of 2026-10-29, shops and links checked on 2026-11-02; stage 2 sources updated on 2026-11-17. Prices are guidelines; check availability before ordering. Shop recommendations assume delivery to Austria.
 
+> **Safety.** Stage 2 runs on a lithium-ion cell. Read [Safety for the battery build](#safety-for-the-battery-build-stage-2) before you order or wire anything for it.
+
 ## Two stages
 
 | Stage | Power | Goal |
@@ -48,7 +50,7 @@ The first hardware prototype is built from ready-made modules on a breadboard �
 |---|---|---|---|---|
 | 13 | **Charger with power path** | 1 | Adafruit `4755` ("Universal USB/DC/Solar Lithium Ion/Polymer charger – bq24074"), the same charger IC as on the PCB | 15–20 |
 | 14 | **MAX17048 fuel gauge**, STEMMA QT | 1 | Adafruit `5580` | 6–8 |
-| 15 | **1S cell protection** DW01A + 8205A | 2 | a TP4056 charger module **with** protection (pads `B+`/`B−` *and* `OUT+`/`OUT−`) – only its protection part is used – or a bare "1S 3.7 V Li-ion protection board". The vape cells have no built-in protection | 2 × 1 |
+| 15 | **1S cell protection** DW01A + 8205A | 2 | a TP4056 charger module **with** protection (pads `B+`/`B−` *and* `OUT+`/`OUT−`) – only its protection part is used – or a bare "1S 3.7 V Li-ion protection board". A bare 18650 cell has no protection circuit of its own | 2 × 1 |
 | 16 | **18650 holder** with leads | 2 | single, not a double holder | 2 × 2 |
 | 17 | **Buck-boost 3.3 V** | 1 | a TPS63020 module (1.8–5.5 V → 3.3 V; the same TI family as the PCB's TPS63802) or Pololu `S7V8F3` (2.7–11.8 V → 3.3 V). Feeds the DevKit via its 3V3 pin – then do *not* plug USB into the DevKit. Many TPS63020 modules ship set to 4.2 V: [set it to 3.3 V](#setting-a-tps63020-module-to-33-v) first | 5–15 |
 | 18 | **NTC 10 kΩ** (B ≈ 3435) | 1 | optional, for charge temperature monitoring on the bq24074 | 1 |
@@ -218,10 +220,12 @@ esphome run power-logger.yaml           # or: docker run … ghcr.io/esphome/esp
 
 ## Safety for the battery build (stage 2)
 
+- Use a new cell from a known manufacturer, and check it before use (see [README → Battery & safety](../README.md#battery--safety)).
 - The cell is **always** behind a protection board, also on the breadboard.
-- Check cells beforehand (see [README → Battery & safety](../README.md#battery--safety)).
 - Don't leave the first charge cycles unattended; put the build on a non-flammable surface (a tile).
 - Breadboard contacts only handle ~1 A. Wire the battery path (cell → protection → charger) with terminals or soldered leads, not through the breadboard.
+
+A wiring mistake or a damaged cell can start a fire. You build and run the prototype at your own risk; this guide comes without warranty, as its [licence](../LICENSES/CC-BY-SA-4.0.txt) says.
 
 ## Next
 
