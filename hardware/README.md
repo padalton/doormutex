@@ -159,14 +159,14 @@ Reference spot: the light sits on a **steel newel post of the stair railing** at
 | Mass | ~150 g PETG + ~45 g cell + ~25 g PCB, LEDs, e-ink ≈ **220 g** → 2.2 N |
 | Friction on the side wall | printed PETG on painted steel μ ≈ 0.3; with a rubber pad μ ≈ 0.6 |
 | Needed pull force, side wall, safety factor 3 | 2.2 N / 0.6 × 3 ≈ **11 N (≈ 1.1 kg)** with a rubber pad; ≈ 2.2 kg without |
-| Proposal | **4 × Ø 12 × 3 mm neodymium discs (N42–N52)** in the side wall, 2 in the foot |
+| Choice | **4 × Ø 15 × 3 mm neodymium discs (N52)** in the side wall, 2 in the foot |
 
-Datasheet pull forces (roughly 2.5–3.5 kg for a Ø 12 × 3 mm disc) apply to direct contact with thick, flat steel. A printed skin of 0.6 mm plus a pad, a thin tube wall and a round profile each cost a lot – expect a third to half of the datasheet value. Four discs still leave a margin; the tolerance test print checks it on the real railing.
+Datasheet pull forces (about 3.7 kg for a Ø 15 × 3 mm N52 disc) apply to direct contact with thick, flat steel. A printed skin of 0.6 mm plus a pad, a thin tube wall and a round profile each cost a lot – expect a third to half of the datasheet value. Four discs still leave a margin; the tolerance test print checks it on the real railing. The first proposal, Ø 12 × 3 mm N45, felt too weak.
 
 ### Construction
 
 - **Pockets:** blind holes 0.1–0.2 mm larger than the magnet. Either **embedded** – pause the print at the pocket's top layer, drop the magnets in, continue; 0.6 mm (3 layers) of PETG cover them, no glue – or **open** pockets, pressed in and secured with a drop of CA glue or epoxy.
-- **Polarity** doesn't matter on steel. Neodymium is fine up to ~80 °C – no issue for PETG or the cell.
+- **Polarity** doesn't matter on steel. N52 discs are rated to about 65 °C – no issue indoors or for the cell; for the print bed see the [enclosure notes](../enclosure/README.md#print-settings).
 - **Pad:** 0.5–1 mm rubber or silicone sheet on the contact face: higher friction (above) and no scratches on the paint. Felt protects too but slides.
 - **Shape:** the contact face follows the profile – flat for square posts, a shallow V or radius for round tubes, so that more than one line touches. Post and rail sizes are parameters.
 - **Fall protection:** a slot for a cable tie or cord around the post. A falling light on a staircase is a hazard, and it carries a cell.

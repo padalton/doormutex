@@ -44,7 +44,7 @@ A parametric miniature traffic light in OpenSCAD, in two builds: for [PCB v1](#p
 
 | Item | Qty | Note |
 |---|---|---|
-| Neodymium disc magnets **Ø 12 × 3 mm**, N42–N52 | 2 (foot) + 4 (side plate) | other sizes: change `magnet_d` / `magnet_h`; on a door frame **Ø 15–20 × 3 mm** in the side plate (`side_magnet_d`, see [Door frame](#door-frame)) |
+| Neodymium disc magnets **Ø 15 × 3 mm, N52** | 2 (foot) + 4 (side plate) | other sizes: change `magnet_d` / `magnet_h`; the side plate has its own diameter (`side_magnet_d`, see [Door frame](#door-frame)). Ø 12 × 3 mm N45 discs, the first choice, felt too weak |
 | Heat-set inserts M3, short (e.g. M3 × 5.7 mm, 4.0 mm hole) | 4 | or `cover_screw = "self_tap"` and plain M3 screws |
 | M3 × 8 countersunk | 4 | back cover |
 | M3 × 10 countersunk | 2 + 2 | foot, side plate (cut their own thread in the ribs) |
@@ -59,13 +59,13 @@ A parametric miniature traffic light in OpenSCAD, in two builds: for [PCB v1](#p
 
 - **Layer height 0.2 mm**, 4 perimeters (walls are 1.8 mm = 4 × 0.45 mm), 15–20 % infill. The shell prints front face down: smooth, sharp front, no supports. Behind each lens pocket a 45° cone leads to the reflector, not a flat ledge; the lens stops on it flush with the front face.
 - **Lenses:** transparent PETG, 100 % infill, smooth side on a smooth sheet. `lens_t` 1.2 won a print test of 0.8, 1.0 and 1.2 mm; try `diffuser_pitch` in a test print.
-- **Embedded magnets** (`magnet_embed = true`, default): the foot and the side plate print with the shell side on the bed, so the recess for the pad is open at the top. The pockets end at **3.75 mm**: add a *pause* (M601) before the layer that closes them (the one at 4.0 mm with 0.2 mm layers). Check in the slicer preview that the pockets are still open in the layer below. Drop the magnets in and resume – no glue needed; the 0.6 mm skin of the contact face is printed over them. The magnets stick to the MK3S steel sheet through the 0.6 mm under them; that is harmless but makes removal a bit harder.
+- **Embedded magnets** (`magnet_embed = true`, default): the foot and the side plate print with the shell side on the bed, so the recess for the pad is open at the top. The pockets end at **3.75 mm**: add a *pause* (M601) before the layer that closes them (the one at 4.0 mm with 0.2 mm layers). Check in the slicer preview that the pockets are still open in the layer below. Drop the magnets in and resume – no glue needed; the 0.6 mm skin of the contact face is printed over them. The magnets stick to the MK3S steel sheet through the 0.6 mm under them; that is harmless but makes removal a bit harder. N52 discs are rated to about 65 °C, and a PETG bed is hotter (85 °C). To be safe, turn the bed down to about 60 °C at the pause, print these two parts in PLA, or glue the magnets in afterwards (`magnet_embed = false`).
 - With `magnet_embed = false` the pockets are open and the magnets go in with a drop of CA glue or epoxy.
 - **Tolerances:** `tol` (sliding fits, default 0.1) and `press_tol` (LEDs, 0.05). Calibrate both with the [fit test](#fit-test) before the full shell – in the material you print the shell with.
 
 ### Fit test
 
-`part="fit_test"`: a 118 × 66 mm plate plus a loose pin, about 1.5 h and 18 g at 0.2 mm (PrusaSlicer, MK3S speeds). Print it in the shell material with the same settings as the shell. Every hole is a step wider than the one before; the number next to it is engraved on the plate.
+`part="fit_test"`: a 118 × 71 mm plate plus a loose pin, about 1.5 h and 19 g at 0.2 mm (PrusaSlicer, MK3S speeds). Print it in the shell material with the same settings as the shell. Every hole is a step wider than the one before; the number next to it is engraved on the plate.
 
 <img src="images/fit-test.png" alt="Fit test plate seen from above" width="480">
 
@@ -76,10 +76,10 @@ A parametric miniature traffic light in OpenSCAD, in two builds: for [PCB v1](#p
 | bosses, left three | hole Ø 3.8 / 4.0 / 4.2 | press an M3 heat-set insert in with the soldering iron | straight, flush, no plastic bulging out at the top | `cover_hole_d` (insert) |
 | bosses, right three | hole Ø 2.4 / 2.6 / 2.8 | screw an M3 screw in | goes in by hand without cracking the boss and holds firmly | `m3_hole_d` |
 | small standoffs | hole Ø 2.0 / 2.2 / 2.4 | screw an M2.5 screw in | same as above | `m25_hole_d` |
-| magnet pockets | radial clearance 0.1 / 0.15 / 0.2 | drop a 12 × 3 mm magnet into the pocket | falls in by itself, but doesn't rattle – that's what the print pause needs | `magnet_tol` |
+| magnet pockets | radial clearance 0.1 / 0.15 / 0.2 | drop a 15 × 3 mm magnet into the pocket | falls in by itself, but doesn't rattle – that's what the print pause needs | `magnet_tol` |
 | lens seat | `tol` | on the bed side; put a printed `diffuser` in once the PETG is there | the lens lies flat in the seat with a little play | `tol` |
 
-The defaults come from a PLA fit test on a Prusa MK3S (0.2 mm layers): LED 0.05, pin 0.1, inserts 4.0 (all three sizes worked at 270 °C), M3 2.8, M2.5 2.4, magnets 0.15 (0.1 works but needs a precise drop). Another printer or filament: print the plate once and set your own values.
+The defaults come from a PLA fit test on a Prusa MK3S (0.2 mm layers): LED 0.05, pin 0.1, inserts 4.0 (all three sizes worked at 270 °C), M3 2.8, M2.5 2.4, magnets 0.15 (0.1 works but needs a precise drop; tested with Ø 12 mm discs, before the change to Ø 15 mm). Another printer or filament: print the plate once and set your own values.
 
 The magnet pockets also test the holding force: with a magnet in, hold the plate with the bottom (0.6 mm skin) against the railing.
 
@@ -124,10 +124,10 @@ All parameters are Customizer-compatible (also the MakerWorld configurator). The
 | `eink_*` | Waveshare 1.54″ V2 | module, panel and active area, mounting holes |
 | `devkit`, `usb_x`, `devkit_buttons` | ESP32-C6-DevKitC-1 | board size, USB-C socket, pin holes for BOOT/RESET |
 | `charger`, `holder`, `gauge`, `boost`, `als` | Adafruit modules, buck-boost | footprints on the back cover |
-| `magnet_d`, `magnet_h`, `magnet_skin`, `magnet_embed` | 12, 3, 0.6, true | magnet pockets |
+| `magnet_d`, `magnet_h`, `magnet_skin`, `magnet_embed` | 15, 3, 0.6, true | magnet pockets |
 | `foot_magnets`, `side_magnets` | 2, 4 positions | where the magnets go |
 | `side_plate` | `right` | `none`, `left`, `right` |
-| `side_magnet_d` | 12 | magnet diameter in the side plate, see [Door frame](#door-frame) |
+| `side_magnet_d` | 15 | magnet diameter in the side plate, see [Door frame](#door-frame) |
 | `tol`, `press_tol` | 0.1, 0.05 | fits |
 | `m3_hole_d`, `m25_hole_d` | 2.8, 2.4 | holes for screws that cut their own thread |
 
@@ -137,21 +137,21 @@ Volumes from the exported STL files (upper bound: 100 % infill, PETG 1.27 g/cm³
 
 | | g |
 |---|---|
-| front 75, back 23, foot 9, 3 visors 8, 3 lenses 3 | **~118** |
-| side plate | 43 |
+| front 75, back 23, foot 8, 3 visors 8, 3 lenses 3 | **~117** |
+| side plate | 42 |
 | electronics (DevKit, e-ink, charger, holder, sensors, wires) | ~40 |
 | 18650 cell | ~45 |
-| magnets (2.5 g each) | 5 / 15 |
-| **total**, foot only / with side plate | **~210 / ~260** |
+| magnets (4 g each) | 8 / 24 |
+| **total**, foot only / with side plate | **~210 / ~270** |
 
-With real infill the printed parts weigh ~20–30 % less. On the side wall the magnets carry ~2.6 N through friction: with a rubber pad (μ ≈ 0.6) and a safety factor of 3 they need ~13 N pull (~1.3 kg), without a pad ~2.6 kg. Four Ø 12 × 3 mm discs are rated 2.5–3.5 kg each on thick steel; behind 0.6 mm PETG and a 1 mm pad expect only a quarter to a third of that – still ~2.5–3.5 kg in total. The [hardware notes](../hardware/README.md#magnet-mount) explain the estimate; the tolerance print checks it on the real railing.
+With real infill the printed parts weigh ~20–30 % less. On the side wall the magnets carry ~2.7 N through friction: with a rubber pad (μ ≈ 0.6) and a safety factor of 3 they need ~13 N pull (~1.3 kg), without a pad ~2.7 kg. A Ø 15 × 3 mm N52 disc is rated about 3.7 kg on thick steel in direct contact; behind 0.6 mm PETG and a 1 mm pad expect only a quarter to a third of that – ~3.5–5 kg for the four. The Ø 12 × 3 mm N45 discs tried first felt too weak. The [hardware notes](../hardware/README.md#magnet-mount) explain the estimate; the tolerance print checks it on the real railing.
 
 ### Door frame
 
 A steel door frame is thin sheet metal (~1–1.5 mm), and a stainless one may be weakly magnetic or not at all. Settings for the side plate there:
 
 - `side_plate = "left"` or `"right"` – the side that faces the frame, seen from the front.
-- `side_magnet_d = 15` or `20` with **Ø 15 × 3 mm N52** or **Ø 20 × 3 mm** discs. On thin sheet a wider disc holds better than a thicker one: the sheet saturates, and a wider disc spreads the flux over more steel. The 3 mm height keeps the plate as thick as before, so the pause height for embedded magnets stays the same.
+- The default **Ø 15 × 3 mm N52** discs, or `side_magnet_d = 20` with **Ø 20 × 3 mm** ones. On thin sheet a wider disc holds better than a thicker one: the sheet saturates, and a wider disc spreads the flux over more steel. The 3 mm height keeps the plate as thick as before, so the pause height for embedded magnets stays the same.
 - `magnet_skin` stays at 0.6 mm (3 layers at 0.2 mm). The pad adds its own thickness to the gap – 0.5 mm silicone holds noticeably better than 1 mm.
 - **Test the frame first** with any magnet. If it barely sticks, the frame is austenitic stainless steel (1.4301/304) and no magnet will hold the light; glue a thin steel plate onto the frame (VHB tape) and put the light on that.
 - A slamming door shakes the frame; the pad's friction keeps the light from sliding down. To take the light off (cell swap), tilt it away from the frame from one end instead of pulling it straight off.

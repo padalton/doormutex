@@ -138,7 +138,7 @@ The Pololu regulator and the holders come from an external warehouse, listed as 
 | Part | Pack | € |
 |---|---|---|
 | [Waveshare 1.54″ e-paper module V2 (sold by Waveshare)](https://www.amazon.de/dp/B0728BJTZC) | 1 | 18.14 |
-| [Disc magnets Ø 12 × 3 mm, N45](https://www.amazon.de/dp/B00PEAINV4) | 20 | 13.01 |
+| [Disc magnets Ø 12 × 3 mm, N45](https://www.amazon.de/dp/B00PEAINV4) – too weak for the enclosure, which now takes Ø 15 × 3 mm N52 | 20 | 13.01 |
 | [Heat-set inserts ruthex M3 × 5.7](https://www.amazon.de/dp/B08BCRZZS3) | 100 | 9.06 |
 | [Screw box M2/M2.5/M3, countersunk hex socket](https://www.amazon.de/dp/B0DQTTBCB5) – M3 × 8 and × 10; M2 and M2.5 start at 6 mm, which still fits the standoffs | 874 | 7.86 |
 | [Self-adhesive silicone sheet 1 mm, 3 × 20 × 20 cm](https://www.amazon.de/dp/B0F59PF6JK) | 3 | 8.05 |

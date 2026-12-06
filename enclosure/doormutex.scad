@@ -168,9 +168,9 @@ pcb_led_hole = 7;
 
 /* [Magnets] */
 // Neodymium disc magnets: diameter
-magnet_d = 12;
+magnet_d = 15;
 // Diameter of the side plate magnets (same height). Thin steel sheet such as a door frame: 15–20
-side_magnet_d = 12;
+side_magnet_d = 15;
 // Magnet height
 magnet_h = 3;
 // Clearance around the magnet (press fit: 0.1–0.2)
@@ -182,7 +182,7 @@ magnet_embed = true;
 // Recess for a rubber/silicone pad on the contact faces
 pad_recess = 0.5;
 // Magnet positions in the foot (x, y)
-foot_magnets = [[-11, 13], [11, 13]];
+foot_magnets = [[-12.5, 10], [12.5, 10]];
 // Screw positions of the foot (y); x is the rib centre
 foot_screw_y = 20;
 // Groove for a cable tie or cord around the post (y position)
@@ -338,6 +338,12 @@ dk_z0 = wall + 0.3;
 dk_back = back_in - devkit_gap;          // component side of the PCB
 dk_front = dk_back - 1.6;
 usb_y = pcb ? pcb_back + usb_socket[1] / 2 : dk_back + usb_socket[1] / 2;
+// The foot's magnet pockets keep 1 mm of wall to its edges and to the USB slot.
+for (p = foot_magnets) {
+  r = magnet_d / 2 + magnet_tol + 1;
+  assert(width / 2 - abs(p[0]) >= r && p[1] >= r, "a magnet pocket of the foot reaches its edge");
+  assert(norm([max(abs(p[0] - UX) - 7, 0), max(usb_y - 4.5 - p[1], 0)]) >= r, "a magnet pocket of the foot reaches the USB slot");
+}
 
 charger_z = [dk_z0 + devkit[1] + 3, dk_z0 + devkit[1] + 3 + charger[1]];
 holder_z = [ih_top - 10 - holder[1], ih_top - 10];
@@ -771,12 +777,13 @@ module side_plate_placed(dx = 0)
 
 // ---------------------------------------------------------------- fit test
 
-// A short print (~1.5 h, 18 g) to calibrate the fits before the shell: one row per fit,
+// A short print (~1.5 h, 19 g) to calibrate the fits before the shell: one row per fit,
 // each hole a step wider, the clearance (or diameter) engraved next to it.
 // The lens seat and LED holes are cut as in the front part, which prints
 // front face down: the seat lies on the bed here too. The pin is printed
 // with it and checks `tol`. See README.md → Fit test.
-fit_plate = [118, 66];
+fit_mag = magnet_d + 3;                       // magnet block, square
+fit_plate = [118, 53 + fit_mag];
 fit_t = 1.6;                                  // plate; front_wall only around the lens seat
 fit_steps = [0.05, 0.1, 0.15, 0.2, 0.25];      // radial clearance, mm
 fit_pin_d = 6;
@@ -802,7 +809,7 @@ module fit_test() {
       for (k = [0 : 5]) translate([col0 + k * dx, 42, 0]) cylinder(d = 8, h = fit_boss_h);
       for (i = [0 : 2]) translate([62 + i * 18, 59.5, 0]) cylinder(d = 5, h = fit_t + standoff_h);
       // magnet blocks: skin + magnet + 0.6, like the foot
-      for (i = [0 : 2]) translate([8 + i * 15 - 7.5, fit_plate.y - 16, 0]) cube([15, 15, magnet_skin + magnet_h + 0.6]);
+      for (i = [0 : 2]) translate([0.5 + i * fit_mag, fit_plate.y - 1 - fit_mag, 0]) cube([fit_mag, fit_mag, magnet_skin + magnet_h + 0.6]);
     }
     // lens seat (on the bed), light opening and dowel holes – as in the front
     translate([lens_c.x, lens_c.y, 0]) {
@@ -835,8 +842,9 @@ module fit_test() {
     // magnet pockets, open from the top: press a magnet in, then hold the
     // skin side against the railing (pull test)
     for (i = [0 : 2]) {
-      translate([8 + i * 15, fit_plate.y - 8.5, magnet_skin]) cylinder(d = magnet_d + 2 * magnets[i], h = 10);
-      fit_label(str(magnets[i]), 8 + i * 15, fit_plate.y - 19.5);
+      translate([0.5 + (i + 0.5) * fit_mag, fit_plate.y - 1 - fit_mag / 2, magnet_skin]) cylinder(d = magnet_d + 2 * magnets[i], h = 10);
+      // left of the block's centre: the last one stays clear of the insert labels
+      fit_label(str(magnets[i]), 6.5 + i * fit_mag, fit_plate.y - fit_mag - 4.5);
     }
   }
   // the pin for row 2, with a grip
