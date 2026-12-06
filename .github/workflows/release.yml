@@ -28,6 +28,8 @@ jobs:
           cache-dependency-path: |
             hub/go.sum
             companion/go.sum
+      - name: Third-party notices are current
+        run: go run packaging/notices.go -check
       - uses: sigstore/cosign-installer@v3
       - uses: goreleaser/goreleaser-action@v6
         with:

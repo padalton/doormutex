@@ -18,6 +18,8 @@ rm -rf "$out"
 mkdir -p "$bundle/bin"
 cp -R "$root/streamdeck/org.doormutex.trafficlight.sdPlugin/." "$bundle/"
 cp "$root/streamdeck/launch-mac.sh" "$bundle/bin/launch-mac.sh"
+# The licence, and those of what is linked into the binaries (packaging/notices.go).
+cp "$root/LICENSE" "$root/companion/LICENSE-THIRD-PARTY.txt" "$bundle/"
 chmod +x "$bundle/bin/launch-mac.sh"
 
 for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64; do

@@ -40,6 +40,9 @@ archives:
     formats: [tar.gz]
     files:
       - LICENSE
+      # licences of what is linked into the binary (packaging/notices.go)
+      - src: hub/LICENSE-THIRD-PARTY.txt
+        strip_parent: true
       - src: hub/README.md
         strip_parent: true
       - src: hub/config.example.yaml
@@ -52,6 +55,8 @@ archives:
     formats: [tar.gz]
     files:
       - LICENSE
+      - src: companion/LICENSE-THIRD-PARTY.txt
+        strip_parent: true
       - src: companion/README.md
         strip_parent: true
       - src: companion/companion.example.yaml
@@ -92,6 +97,8 @@ nfpms:
         type: tree
       - src: LICENSE
         dst: /usr/share/licenses/doormutex-companion/LICENSE
+      - src: companion/LICENSE-THIRD-PARTY.txt
+        dst: /usr/share/licenses/doormutex-companion/LICENSE-THIRD-PARTY.txt
       - src: companion/README.md
         dst: /usr/share/doc/doormutex-companion/README.md
     # pw-dump comes from these packages.
