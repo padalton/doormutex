@@ -485,7 +485,7 @@ PCB v1 as it was ordered – the parts with their LCSC numbers, the layout and t
 
 ### Battery & safety
 
-The light runs on a single 18650 cell. In the reference build these are Panasonic cells in good condition, checked with an analysing charger; others will use cells from old vapes. Either way the protection circuitry is mandatory, not optional:
+The light runs on a single 18650 cell. Use a new cell from a known manufacturer, bought from a seller you trust; the reference build runs on Panasonic cells. The protection circuitry is mandatory, not optional:
 
 | Protection against | Implementation |
 |---|---|
@@ -498,10 +498,10 @@ The light runs on a single 18650 cell. In the reference build these are Panasoni
 
 **Cell check before use:**
 
-- Check the wrap: vape cells often have cracks at the positive terminal – a short-circuit risk. Re-wrapping costs cents.
+- Check the wrap, above all at the positive terminal: a damaged wrap is a short-circuit risk, and such a cell does not go into the light.
 - No dents, bulges or corrosion.
 - Don't charge cells that fell below ~2 V.
-- Measure capacity and internal resistance with an analysing charger, sort out and label weak cells.
+- Take a cell out of use for good when it is damaged, swells or gets hot, and hand it in at a battery collection point.
 - Only one cell per device (1S1P). No parallel cells with different states of charge.
 
 ### Energy budget
@@ -516,7 +516,7 @@ An estimate from before the prototype:
 | E-ink, sensors, quiescent currents | – | 1–3 |
 | **Total** | | **≈ 45–150** |
 
-With ~2,000 mAh usable capacity of a used 18650 that's **≈ 2–6 weeks** per charge. With two cells in rotation (one in the light, one in the charger) a swap takes 30 seconds.
+With ~2,000 mAh of usable capacity that's **≈ 2–6 weeks** per charge. With two cells in rotation (one in the light, one in the charger) a swap takes 30 seconds.
 
 **First measurement** (2026-11-27, breadboard on the cell, [INA228 power logger](docs/breadboard.md#power-logger-ina228)): about 9–10 mA from the cell with Wi-Fi connected and one lamp lit. Over a 10-hour office day that is roughly 100 mAh – inside the estimate. Still missing: the away mode (deep sleep, not in the firmware yet) and a full discharge as the real runtime.
 
@@ -749,13 +749,13 @@ Answered since: the project domain and homepage (doormutex.org, see [Google sign
 |---|---|
 | Real battery life (home network broadcasts, LED brightness) | measure early on the dev board; plan B (USB) is built in |
 | LEDC output in light sleep on the C6 | verify early; fallback: LED driver IC with its own PWM |
-| Used cells | check and sort out consistently |
+| Damaged or counterfeit cells | new cells from a known manufacturer and a seller you trust; check every cell before use ([Battery & safety](#battery--safety)) |
 | False alarms from microphone detection | ignore list; a "wrong detection" action in the notification is planned |
 | Google OAuth is fiddly | [step-by-step guide](docs/google-calendar.md); sign-in from the web UI; the iCal address as a fallback is planned |
 | Parts not available at JLCPCB/LCSC | note alternatives in the schematic |
 | Plugin doesn't run cleanly in OpenDeck | it does, on a Stream Deck XL; the Windows and macOS builds for Elgato's app are untested |
 | Work Google Workspace blocks third-party OAuth apps | not an issue in the reference setup (the owner is the Workspace admin); for others: mirroring script with kind marks (see Google Calendar) or, once built, the iCal address |
-| Selling hardware later (e.g. Kickstarter) | open licences allow it. The real effort is regulatory: CE (EMC, Radio Equipment Directive incl. its cybersecurity requirements for connected devices), RoHS, WEEE and battery registration, new certified cells (never reused ones), UN 38.3 for shipping. A USB-powered variant without battery avoids a large part of it. A DIY kit is no way around it – kits sold to consumers count as products too. What works without CE: bare PCBs, or buyers ordering assembled boards from the published files at JLCPCB themselves (built for own use) |
+| Selling hardware later (e.g. Kickstarter) | open licences allow it. The real effort is regulatory: CE (EMC, Radio Equipment Directive incl. its cybersecurity requirements for connected devices), RoHS, WEEE and battery registration, new certified cells, UN 38.3 for shipping. A USB-powered variant without battery avoids a large part of it. A DIY kit is no way around it – kits sold to consumers count as products too. What works without CE: bare PCBs, or buyers ordering assembled boards from the published files at JLCPCB themselves (built for own use) |
 
 ## Decision log
 
@@ -828,7 +828,7 @@ Answered since: the project domain and homepage (doormutex.org, see [Google sign
 | 2026-10-30 | Android first-class next to the iPhone, still without a native app: installable web app (needs HTTPS → reverse proxy) with app shortcuts, HTTP Shortcuts for widgets and Quick Settings tiles, MacroDroid/Tasker for Do Not Disturb, voice via HA | most of the family uses Android; no store, nothing per platform to maintain |
 | 2026-10-30 | Mounting by magnets for steel: in the foot (newel post) and optionally a side wall (railing, eye level); anti-slip pad, fall protection | the reference spot is a steel stair-railing post at the end of a ~5 m hallway |
 | 2026-10-30 | E-ink 1.54″ only needs to be readable right in front of the light | the colour is read from 5 m, the text up close |
-| 2026-10-30 | Reference cells: Panasonic 18650 in good condition, checked with an analysing charger (discharge/refresh) | protection circuitry stays mandatory for everyone else's cells |
+| 2026-10-30 | Reference cells: Panasonic 18650 | protection circuitry is mandatory for every cell |
 | 2026-10-30 | Packaging in layers: GoReleaser builds the GitHub releases (archives, `.deb`/`.rpm`/`.pkg.tar.zst`, `.plasmoid`, signed checksums); the AUR package `doormutex-companion-bin` only downloads those files; the widget goes to the KDE Store as the release's `.plasmoid` | one build for every distribution, Arch/CachyOS users get updates through their AUR helper, Plasma users through Discover; the AUR and the store add almost no work per release |
 | 2026-10-30 | Companion CLI controls (`set`, `status`, `pomodoro`); Stream Deck plugin stays Elgato SDK (OpenDeck on Linux), run-command keys until then | shortcuts and Stream Deck work today without a plugin; one plugin codebase for every OS |
 | 2026-10-30 | E-ink rendered by the hub in pure Go (embedded Go fonts, BSD-3-Clause; no system fonts, no grey levels): status word + symbol, until when, reason or message, next free time, time of the last change, battery; golden-image tests | deterministic frames → the ETag only changes with the content and the panel isn't refreshed for nothing; the light stays dumb |
@@ -860,3 +860,4 @@ Answered since: the project domain and homepage (doormutex.org, see [Google sign
 | 2026-12-03 | The name is written **DoorMutex** – camel case – in texts and user interfaces. Lower case stays where it is an identifier: domain, repository, package and binary names, commands, MQTT topics, entity IDs. The copper wordmark on PCB v1 stays as it was ordered | two words joined into one; one spelling everywhere also helps people and search engines recognise it |
 | 2026-11-27 | PCB v1 reviewed against the data sheets before the first order ([findings](hardware/README.md#review-before-the-first-order)): placement file with JLCPCB's bottom-side rotations and pad centres; the paths that carry current laid by hand on the outer layers and checked by a script (`check_power.py`); ground plane on the inner layer next to the parts; top-view light sensor; green LED on 100 Ω; the enclosure's collision check runs against every part of the real board | an autorouter connects everything but knows nothing about amps: 3.3 V reached the ESP32 through 0.37 Ω. And a position file in KiCad's convention would have had JLCPCB place every IC on the back turned by 180° |
 | 2026-11-30 | PCB v1 ordered at JLCPCB on 2026-11-27 (tag `pcb-v1.0-ordered`): five boards, four assembled. The 18650 holder is soldered by hand – JLCPCB left it off the boards, it does not go through their 240 °C reflow ([details](hardware/README.md#check-before-ordering)) | the other way out, low-temperature solder paste for the whole board, costs more and weakens every joint, also those of the USB socket and the buttons; two solder tabs are less work than the e-paper socket, which is soldered by hand anyway |
+| 2026-12-06 | Cell guidance: a new 18650 cell from a known manufacturer, bought from a seller you trust; the hardware and breadboard guides carry a safety note | the cell is the one part of the build that can hurt someone, so the guides and the [terms](https://doormutex.org/terms/) of the homepage say the same thing |
