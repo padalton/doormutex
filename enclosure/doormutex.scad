@@ -48,7 +48,7 @@ press_tol = 0.05;
 lens_d = 30;
 // Lens thickness
 lens_t = 1.2;
-// Radial overlap of the lens on its seat
+// The reflector's mouth is this much smaller in radius than the lens
 lens_seat = 1.5;
 // Depth of the reflector cone behind the lens
 cone_depth = 15;
@@ -323,6 +323,12 @@ function pcb_xz(p) = [p[0] - pcb_size[0] / 2, pcb_top_z - p[1]];
 // Corner ribs start behind the board; foot screws go into them
 RS = pcb ? pcb_back + rib + 0.3 : rib_start;
 FSY = pcb ? RS + 3 : foot_screw_y;
+// Tie groove of the foot: behind the screws in the PCB build, where they sit
+// further back. It must miss the screw heads and the magnet pockets – a hole
+// in the groove's roof can't be bridged, and the head needs the full plate.
+TGY = pcb ? FSY + 8 : tie_groove_y;
+assert(abs(TGY - FSY) >= 2.5 + 3.2 + 1, "the foot's tie groove runs through its screw holes");
+assert(min([for (p = foot_magnets) abs(TGY - p[1])]) >= 2.5 + magnet_d / 2 + magnet_tol + 1, "the foot's tie groove runs through its magnet pockets");
 UX = pcb ? 0 : usb_x;
 rib_x = iw / 2 - rib / 2;               // rib centre, |x|
 rib_z = [wall + rib / 2, ih_top - rib / 2];
@@ -425,11 +431,21 @@ module eink_window() {
   }
 }
 
+// Lens seat along +z, front face at z = 0: a pocket for the lens and behind it
+// a 45° cone down to the reflector. A flat ledge would hang in the air – the
+// front prints face down. The cone passes through the back edge of the lens,
+// so the lens stops flush with the front face, where the visor ring clamps it.
+module lens_seat_cut() {
+  r = lens_d / 2 + tol;
+  translate([0, 0, -1]) cylinder(r = r, h = 1 + lens_t - tol);
+  translate([0, 0, lens_t - tol - eps]) cylinder(r1 = r + eps, r2 = led_r_in, h = r + eps - led_r_in);
+}
+
 module lens_cuts()
   for (i = [0 : 2]) translate([0, 0, chamber_z(i)]) {
-    translate([0, -1, 0]) along_y() cylinder(d = light_d, h = front_wall + 2);
-    // lens seat: flush with the front face, the visor ring clamps the lens
-    translate([0, -1, 0]) along_y() cylinder(d = lens_d + 2 * tol, h = 1 + lens_t);
+    // ends at the cone: cutting deeper leaves a step in the cone's mouth
+    translate([0, -1, 0]) along_y() cylinder(d = light_d, h = 1 + front_wall + eps);
+    along_y() lens_seat_cut();
     for (sx = [-1, 1]) translate([sx * (lens_d / 2 + 3), -1, 0]) along_y() cylinder(d = dowel_d + 0.15, h = 1 + 1.5);
   }
 
@@ -658,7 +674,8 @@ module magnet_pocket(open, d = magnet_d)
 
 module pad_recess_cut(s) translate([2, 2, -1]) cube([s.x - 4, s.y - 4, 1 + pad_recess]);
 
-// Foot in local coordinates: contact face at z = 0, body on top at z = foot_t.
+// Foot in local coordinates: contact face at z = 0, shell side at z = foot_t
+// (printed the other way up, see the end of the file).
 module foot_local() {
   s = [width, depth];
   color(shell_color) difference() {
@@ -670,7 +687,7 @@ module foot_local() {
     translate([UX - 7, usb_y - 4.5, -1]) cube([14, depth, foot_t + 2]);
     if (pcb) info_pin_hole(foot_t + 2);
     // groove for a cable tie or a cord around the post – a falling light is dangerous
-    translate([-width, tie_groove_y - 2.5, foot_t - 2.2]) cube([2 * width, 5, 3]);
+    translate([-width, TGY - 2.5, foot_t - 2.2]) cube([2 * width, 5, 3]);
   }
 }
 
@@ -790,7 +807,7 @@ module fit_test() {
     // lens seat (on the bed), light opening and dowel holes – as in the front
     translate([lens_c.x, lens_c.y, 0]) {
       translate([0, 0, -1]) cylinder(d = light_d, h = front_wall + 2);
-      translate([0, 0, -1]) cylinder(d = lens_d + 2 * tol, h = 1 + lens_t);
+      lens_seat_cut();
       for (sx = [-1, 1]) translate([sx * (lens_d / 2 + 3), 0, -1]) cylinder(d = dowel_d + 0.15, h = 1 + 1.5);
     }
     fit_label(str("lens ", tol), lens_c.x, 3);
@@ -861,8 +878,11 @@ else if (part == "collisions") collisions();
 else if (part == "exploded") view(1);
 else if (part == "front") rotate([90, 0, 0]) front();                           // front face on the bed
 else if (part == "back") translate([0, 0, depth]) rotate([-90, 0, 0]) back();  // outer face on the bed
-else if (part == "foot") foot_local();                                          // contact face on the bed
-else if (part == "side_plate") side_plate_local();                              // contact face on the bed
+// Foot and side plate print upside down: the shell side lies on the bed, the
+// pad recess is open at the top. Contact face down, its rim would be all that
+// touches the bed, with the whole plate hanging 0.5 mm above it.
+else if (part == "foot") translate([0, depth, foot_t]) rotate([180, 0, 0]) foot_local();
+else if (part == "side_plate") translate([0, H, foot_t]) rotate([180, 0, 0]) side_plate_local();
 else if (part == "visor") rotate([-90, 0, 0]) visor_local();                    // ring on the bed, hood up
 else if (part == "diffuser") diffuser_body();                                   // smooth side on the bed
 else if (part == "fit_test") fit_test();                                        // lens seat on the bed
