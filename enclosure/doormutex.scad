@@ -884,13 +884,15 @@ module collisions() {
 if (part == "assembly") view(0);
 else if (part == "collisions") collisions();
 else if (part == "exploded") view(1);
-else if (part == "front") rotate([90, 0, 0]) front();                           // front face on the bed
-else if (part == "back") translate([0, 0, depth]) rotate([-90, 0, 0]) back();  // outer face on the bed
+// The long parts lie along x: a Prusa MK3S bed is 250 mm in x and 210 mm in y,
+// and 206 mm along y leaves no room for a skirt.
+else if (part == "front") rotate([0, 0, 90]) rotate([90, 0, 0]) front();        // front face on the bed
+else if (part == "back") rotate([0, 0, 90]) translate([0, 0, depth]) rotate([-90, 0, 0]) back();  // outer face on the bed
 // Foot and side plate print upside down: the shell side lies on the bed, the
 // pad recess is open at the top. Contact face down, its rim would be all that
 // touches the bed, with the whole plate hanging 0.5 mm above it.
 else if (part == "foot") translate([0, depth, foot_t]) rotate([180, 0, 0]) foot_local();
-else if (part == "side_plate") translate([0, H, foot_t]) rotate([180, 0, 0]) side_plate_local();
+else if (part == "side_plate") rotate([0, 0, 90]) translate([0, H, foot_t]) rotate([180, 0, 0]) side_plate_local();
 else if (part == "visor") rotate([-90, 0, 0]) visor_local();                    // ring on the bed, hood up
 else if (part == "diffuser") diffuser_body();                                   // smooth side on the bed
 else if (part == "fit_test") fit_test();                                        // lens seat on the bed
