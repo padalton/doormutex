@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 The DoorMutex contributors
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+#
+# Every region a part prints over air (see overhangs.py), and why it prints
+# without supports. Heights and sizes in mm as the STL lies on the bed, area
+# in mm², "n" = how many of them. `overhangs.py --print BUILD STL...` writes
+# the first nine columns; the reason is the part a person has to add.
+#
+# build    part       kind     z0     z1     dx     dy    area  n  reason
+pcb        front      flat   17.40  17.40    8.6    8.6    18.5  3  back end of a reflector cone: a shoulder 0.75 mm wide around the LED opening
+pcb        front      flat   23.80  23.80    0.5    9.7     4.9  1  end of the USB slot in the bottom wall: a 9.7 mm bridge, 0.5 mm deep
+pcb        front      slope  22.66  22.95    1.8    1.4     2.8  1  roof of the round 2 mm pin hole for the INFO button
+breadboard front      flat   17.40  17.40    6.6    6.6    13.8  3  back end of a reflector cone: a shoulder 0.75 mm wide around the LED hole
+breadboard front      flat   39.80  39.80    0.8    9.7     7.8  1  end of the USB slot in the bottom wall: a 9.7 mm bridge, 0.8 mm deep
+pcb        foot       flat    2.20   2.20   15.5    5.0    77.5  2  tie groove, left and right of the USB slot: a 5 mm bridge
+breadboard foot       flat    2.20   2.20   45.0    5.0   225.0  1  tie groove: a 5 mm bridge
+*          foot       flat    3.75   3.75   15.3   15.3   183.6  2  roof of a magnet pocket: printed over the magnet after the pause (magnet_embed)
+*          side_plate flat    3.75   3.75   15.3   15.3   183.6  4  roof of a magnet pocket: printed over the magnet after the pause (magnet_embed)
+*          visor      flat    1.50   1.50    1.9    1.9     2.8  2  end of a 1.9 mm dowel hole

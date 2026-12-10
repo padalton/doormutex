@@ -73,7 +73,7 @@ Checked on 2026-11-02: every link below opened the right product, stock and pric
 | Shop | What | approx. € | Shipping to AT |
 |---|---|---|---|
 | **DigiKey** | all electronics except the items below | 102 | free from €75, ~2 days, duties and VAT prepaid (DDP) |
-| **Amazon.de** | e-paper module (sold by Waveshare), stage 2 protection + cell holders + buck-boost, magnets, inserts, screws, silicone sheet, velcro | 83 | per seller, 2–4 days |
+| **Amazon.de** | e-paper module (sold by Waveshare), stage 2 protection + cell holders + buck-boost, magnets, inserts, screws, silicone sheet, velcro | 85 | per seller, 2–4 days |
 | Prusa (CZ) | PETG clear for the lenses; black PETG only if you have no black PLA or PETG | 26–53 | varies (check the cart) |
 | *optional:* Opencircuit (NL) | the original stage 2 parts: Pololu buck-boost, SparkFun holders, protection boards | 26 | €11.50, free from €150; slow, see [below](#opencircuit--original-stage-2-parts-optional) |
 
@@ -138,7 +138,8 @@ The Pololu regulator and the holders come from an external warehouse, listed as 
 | Part | Pack | € |
 |---|---|---|
 | [Waveshare 1.54″ e-paper module V2 (sold by Waveshare)](https://www.amazon.de/dp/B0728BJTZC) | 1 | 18.14 |
-| [Disc magnets Ø 12 × 3 mm, N45](https://www.amazon.de/dp/B00PEAINV4) | 20 | 13.01 |
+| [Disc magnets Ø 15 × 3 mm, N52, nickel-plated](https://www.amazon.de/dp/B008YGBM86) – the size the enclosure's pockets take | 20 | 15.38 |
+| [Disc magnets Ø 12 × 3 mm, N45](https://www.amazon.de/dp/B00PEAINV4) – bought first, too weak for the enclosure | 20 | 13.01 |
 | [Heat-set inserts ruthex M3 × 5.7](https://www.amazon.de/dp/B08BCRZZS3) | 100 | 9.06 |
 | [Screw box M2/M2.5/M3, countersunk hex socket](https://www.amazon.de/dp/B0DQTTBCB5) – M3 × 8 and × 10; M2 and M2.5 start at 6 mm, which still fits the standoffs | 874 | 7.86 |
 | [Self-adhesive silicone sheet 1 mm, 3 × 20 × 20 cm](https://www.amazon.de/dp/B0F59PF6JK) | 3 | 8.05 |

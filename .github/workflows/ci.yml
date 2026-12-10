@@ -191,8 +191,8 @@ jobs:
     container: openscad/openscad:dev.2026-10-12
     steps:
       - uses: actions/checkout@v5
-      - name: Install a virtual display for the PNG previews
-        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends xvfb xauth >/dev/null
+      - name: Install a virtual display for the PNG previews and Python for the overhang check
+        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends xvfb xauth python3 >/dev/null
       - name: Render parts, check fits, render previews
         run: xvfb-run -a enclosure/render.sh "$GITHUB_WORKSPACE/enclosure-build"
       - uses: actions/upload-artifact@v4
