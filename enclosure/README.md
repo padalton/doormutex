@@ -5,7 +5,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 # Enclosure v0
 
-A parametric miniature traffic light in OpenSCAD, in two builds: for [PCB v1](#pcb-build) (the default) and for the **breadboard build** – ready-made modules from the [parts list](../docs/breadboard.md). Everything prints without supports on a Prusa MK3S (PETG, 0.4 mm nozzle). The pictures, the parts' notes, the shopping list and the assembly below describe the breadboard build; what differs for the PCB is in the next section.
+A parametric miniature traffic light in OpenSCAD, in two builds: for [PCB v1](#pcb-build) (the default) and for the **breadboard build** – ready-made modules from the [parts list](../docs/breadboard.md). Everything prints without supports on a Prusa MK3S (PETG, 0.4 mm nozzle). The pictures show the PCB build; the parts' notes, the shopping list and the assembly below describe the breadboard build, and what differs for the PCB is in the next section.
 
 <p>
 <img src="images/assembly.png" alt="Assembly from the front" width="240">
@@ -13,7 +13,7 @@ A parametric miniature traffic light in OpenSCAD, in two builds: for [PCB v1](#p
 <img src="images/assembly-back.png" alt="Assembly from behind" width="240">
 </p>
 
-**Status: v0.** Printed so far: the [fit test](#fit-test) plate and lens samples – their results are the defaults. The breadboard build's module dimensions are taken from datasheets or are educated guesses – every value marked `TODO verify` in [`doormutex.scad`](doormutex.scad) must be measured on the real part before printing more than a test piece. The PCB build takes its board from KiCad and waits for the real boards.
+**Status: v0.** The PCB build has been printed once: lenses, visors and the e-paper module fit, the display window lines up; the board itself has not been in it yet. The breadboard build has not been printed: its modules are in the model as measured on the parts or as their makers' drawings give them (see [below](#measured-and-still-to-verify)), and the back cover's layout follows from that – print it and try the modules on it before wiring anything.
 
 ## PCB build
 
@@ -59,7 +59,7 @@ A parametric miniature traffic light in OpenSCAD, in two builds: for [PCB v1](#p
 ## Print settings
 
 - **Layer height 0.2 mm**, 4 perimeters (walls are 1.8 mm = 4 × 0.45 mm), 15–20 % infill. The shell prints front face down: smooth, sharp front, no supports. Front, back and side plate are exported with their length along X – 206 mm fit the 250 mm of the MK3S bed easily, the 210 mm in Y only without a skirt. Behind each lens pocket a 45° cone leads to the reflector, not a flat ledge; the lens stops on it flush with the front face.
-- **Lenses:** transparent PETG, 100 % infill, smooth side on a smooth sheet. `lens_t` 1.2 won a print test of 0.8, 1.0 and 1.2 mm; try `diffuser_pitch` in a test print.
+- **Lenses:** transparent PETG, 100 % infill, smooth side on a smooth sheet. An extrusion multiplier of 112 % gave clear lenses in Prusament PETG Clear that still fit the seat. `lens_t` 1.2 won a print test of 0.8, 1.0 and 1.2 mm; try `diffuser_pitch` in a test print.
 - **Embedded magnets** (`magnet_embed = true`, default): the foot and the side plate print with the shell side on the bed, so the recess for the pad is open at the top. The pockets end at **3.75 mm**: add a *pause* (M601) before the layer that closes them (the one at 4.0 mm with 0.2 mm layers). Check in the slicer preview that the pockets are still open in the layer below. Drop the magnets in and resume – no glue needed; the 0.6 mm skin of the contact face is printed over them. The magnets stick to the MK3S steel sheet through the 0.6 mm under them; that is harmless but makes removal a bit harder. N52 discs are rated to about 65 °C, and a PETG bed is hotter (85 °C). To be safe, turn the bed down to about 60 °C at the pause, print these two parts in PLA, or glue the magnets in afterwards (`magnet_embed = false`).
 - With `magnet_embed = false` the pockets are open and the magnets go in with a drop of CA glue or epoxy.
 - **Tolerances:** `tol` (sliding fits, default 0.1) and `press_tol` (LEDs, 0.05). Calibrate both with the [fit test](#fit-test) before the full shell – in the material you print the shell with.
@@ -97,15 +97,17 @@ Everything except the lenses can be printed in PLA as well:
 
 1. Push the three LEDs into the cones from behind until the flange sits on the cone; bend the leads.
 2. Screw the e-ink module onto its standoffs behind the window (M2).
-3. Insert the lenses from the front (rings inwards), put two dowels into each visor, press the visors on.
+3. Insert the lenses from the front (rings inwards), put two dowels into each visor, press the visors on. In the first print the dowels alone hold the visors well. The dowel holes go through the front wall: a dowel can be pushed out again from inside, and glue or a small screw from inside can be tried instead.
 4. Melt the inserts into the four corner ribs.
 5. Mount the modules on the back cover:
-   - DevKit with the component side towards the cover, USB-C at the bottom: it snaps under the lip at the top edge;
-   - charger, fuel gauge, light sensor (on the bracket, sensor facing up to the window in the top wall);
+   - DevKit with the component side towards the cover, USB-C at the bottom: it snaps under the two lips at its top corners, the antenna between them;
+   - charger with its DC jack and USB-C socket pointing up, fuel gauge, light sensor (on the bracket, sensor facing up to the window in the top wall);
    - buck-boost on a foam pad in the marked frame, info button in its frame;
    - cell holder with a velcro strap through the four slots.
 6. Wire everything, close the cover with four M3 × 8.
 7. Glue the rubber pads into the recesses of the foot and side plate, screw them on (M3 × 10).
+
+<p><img src="images/exploded-breadboard.png" alt="Exploded view of the breadboard build: the back cover with its posts, standoffs and the cell holder's cradle, the shell, lenses, visors and the foot" width="240"></p>
 
 Charging in place: the foot's slot leaves the USB-C socket open towards the back. On top of a post an angled (90°) plug fits; with a straight cable, lift the light off.
 
@@ -122,8 +124,8 @@ All parameters are Customizer-compatible (also the MakerWorld configurator). The
 | `wall`, `front_wall` | 1.8, 2.4 | wall thicknesses |
 | `lens_d`, `lens_t`, `cone_depth` | 30, 1.2, 15 | lens and reflector |
 | `visor_len`, `visor_cover`, `visor_slant` | 15, 200°, 35° | visor shape |
-| `eink_*` | Waveshare 1.54″ V2 | module, panel and active area, mounting holes |
-| `devkit`, `usb_x`, `devkit_buttons` | ESP32-C6-DevKitC-1 | board size, USB-C socket, pin holes for BOOT/RESET |
+| `eink_*` | Waveshare 1.54″ V2 | module, panel and active area, pitch of the mounting holes |
+| `devkit`, `devkit_antenna`, `usb_x`, `devkit_buttons` | ESP32-C6-DevKitC-1 | board size, antenna past its top edge, USB-C socket, pin holes for BOOT/RESET |
 | `charger`, `holder`, `gauge`, `boost`, `als` | Adafruit modules, buck-boost | footprints on the back cover |
 | `magnet_d`, `magnet_h`, `magnet_skin`, `magnet_embed` | 15, 3, 0.6, true | magnet pockets |
 | `foot_magnets`, `side_magnets` | 2, 4 positions | where the magnets go |
@@ -157,13 +159,26 @@ A steel door frame is thin sheet metal (~1–1.5 mm), and a stainless one may be
 - **Test the frame first** with any magnet. If it barely sticks, the frame is austenitic stainless steel (1.4301/304) and no magnet will hold the light; glue a thin steel plate onto the frame (VHB tape) and put the light on that.
 - A slamming door shakes the frame; the pad's friction keeps the light from sliding down. To take the light off (cell swap), tilt it away from the frame from one end instead of pulling it straight off.
 
-## Verify before printing (`TODO verify` in the source)
+## Measured and still to verify
 
-- Waveshare 1.54″ V2: outline 33 × 48 mm (mounted rotated), panel position and thickness, active-area offset, mounting holes.
-- ESP32-C6-DevKitC-1: outline, position of the USB-C socket used (`usb_x`), BOOT/RESET positions, free areas for the posts and the snap lip at the top edge.
-- Adafruit 4755 (charger): outline and holes. Adafruit 5580 / 4162: hole positions. Cell holder: outer size.
+Measured on the parts on 2026-12-10, and compared with the makers' drawings where there is one:
+
+| Part | In the model | Source |
+|---|---|---|
+| Waveshare 1.54″ V2 module | board 33.3 × 48.8 mm (mounted rotated), glass 32 × 37.5 × 1.2 mm, 3 mm holes on a 28 × 43 mm pitch; the active area lies 3.2 mm off the board's centre towards the plug | measured; holes and window checked in the first print |
+| ESP32-C6-DevKitC-1 | board 25.5 × 52.2 mm, antenna 6.35 mm past the top edge, USB-C sockets 7.2 mm off the centre, BOOT and RESET 5 mm off the centre and 12.75 mm above the bottom edge | measured (25.5 × 52.2, 58.3 with antenna); the rest from [Espressif's drawing](https://dl.espressif.com/dl/schematics/esp32-c6-devkitc-1-dimensions_v1.2.pdf), which has 25.4 × 51.8 |
+| Adafruit 4755 (charger) | board 33.0 × 38.1 mm, 2.5 mm holes 2.54 mm from the edges, 40 mm over the DC jack | [Adafruit's board file](https://github.com/adafruit/Adafruit-BQ24074-PCB); measured 33 × 40 |
+| 18650 holder | 21 × 76 × 20.5 mm | measured |
+| TPS63020 module | 16 × 24 mm | measured |
+
+Still open:
+
+- **The breadboard build's back cover has not been printed.** The model first had the DevKit's buttons, its USB-C socket and the charger's holes in the wrong places and no antenna past the board's edge; the cover has been laid out again from the values above. Check on a print: the DevKit under its lips, the two upper posts on the module's shield can, the pin holes over BOOT and RESET, the charger on its four standoffs.
+- The cell holder is 20.5 mm deep and leaves about 3 mm behind the yellow and red LEDs: bend their leads flat right behind the LED.
+- In the PCB build the e-paper module's lower edge is 0.1 mm above the bottom wall. It fits in the first print; the module's 3 mm holes leave it some play on M2 screws.
+- Adafruit 5580 / 4162: hole positions (Adafruit's usual 0.1″ from the edges is assumed).
 - Whether the light sensor gives useful values through the top window (it sees the ceiling light, not the hallway).
-- Antenna: the DevKit's antenna end sits at the lower edge of the green chamber; with the side plate on a steel rail, check RSSI.
+- Antenna: the DevKit's antenna ends about 9 mm above the sign, behind the green chamber, and the charger starts 1.5 mm above its tip; with the side plate on a steel rail, check RSSI.
 
 ## Rendering
 
@@ -171,6 +186,6 @@ A steel door frame is thin sheet metal (~1–1.5 mm), and a stainless one may be
 enclosure/render.sh            # STL for every part + PNG previews in enclosure/build/
 ```
 
-`render.sh` needs OpenSCAD with the Manifold backend (2025 or newer). It fails on any OpenSCAD warning and when what goes inside overlaps the printed parts or the parts overlap each other (`part="collisions"` must be empty) – checked for both builds. `BUILD=breadboard enclosure/render.sh` renders the breadboard build's parts. CI runs it in the pinned `openscad/openscad` container and uploads the STLs and previews as the `enclosure` artifact.
+`render.sh` needs OpenSCAD with the Manifold backend (2025 or newer). It fails on any OpenSCAD warning and when what goes inside overlaps the printed parts or the parts overlap each other (`part="collisions"` must be empty) – checked for both builds. It also fails when a part gets an overhang nobody has looked at: [`overhangs.py`](overhangs.py) finds every region of an STL that faces down above the bed and is flatter than 45°, and each one must be listed in [`overhangs.txt`](overhangs.txt) with the reason why it prints without supports – again for both builds (needs Python 3). `BUILD=breadboard enclosure/render.sh` renders the breadboard build's parts. CI runs it in the pinned `openscad/openscad` container and uploads the STLs and previews as the `enclosure` artifact.
 
 Licence: [CERN-OHL-S-2.0](../LICENSES/CERN-OHL-S-2.0.txt) for the model, this text CC BY-SA 4.0.
