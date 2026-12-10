@@ -458,7 +458,8 @@ module lens_cuts()
     // ends at the cone: cutting deeper leaves a step in the cone's mouth
     translate([0, -1, 0]) along_y() cylinder(d = light_d, h = 1 + front_wall + eps);
     along_y() lens_seat_cut();
-    for (sx = [-1, 1]) translate([sx * (lens_d / 2 + 3), -1, 0]) along_y() cylinder(d = dowel_d + 0.15, h = 1 + 1.5);
+    // dowel holes, through the wall: a dowel can be pushed out again, and glue or a small screw work too
+    for (sx = [-1, 1]) translate([sx * (lens_d / 2 + 3), -1, 0]) along_y() cylinder(d = dowel_d + 0.15, h = 1 + front_wall + eps);
   }
 
 module usb_cut() {
@@ -821,7 +822,7 @@ module fit_test() {
     translate([lens_c.x, lens_c.y, 0]) {
       translate([0, 0, -1]) cylinder(d = light_d, h = front_wall + 2);
       lens_seat_cut();
-      for (sx = [-1, 1]) translate([sx * (lens_d / 2 + 3), 0, -1]) cylinder(d = dowel_d + 0.15, h = 1 + 1.5);
+      for (sx = [-1, 1]) translate([sx * (lens_d / 2 + 3), 0, -1]) cylinder(d = dowel_d + 0.15, h = front_wall + 2);
     }
     fit_label(str("lens ", tol), lens_c.x, 3);
     // row 1: LED press fit; row 2: sliding fit for the pin
