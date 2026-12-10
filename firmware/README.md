@@ -2,7 +2,7 @@
 
 ESP-IDF (C) for the ESP32-C6 traffic light. **Smart hub, dumb light:** the hub publishes the state with the lamp pattern via MQTT; the light shows it, reports battery and signal, and blinks yellow by itself when it can't trust the hub any more.
 
-> **Status: runs on the breadboard, on USB (stage 1) and on an 18650 cell (stage 2).** LEDs, e-ink, light sensor, Wi-Fi, MQTT, the hub's state, fuel gauge, charger status and Home Assistant work on an ESP32-C6-DevKitC-1 ([breadboard prototype](../docs/breadboard.md)). Away mode, the battery-empty shutdown and OTA are still to come, and so are the [changes for PCB v1](../hardware/README.md#before-the-firmware-runs-on-it). What's real and what's stubbed is listed [below](#status).
+> **Status: runs on the breadboard, on USB (stage 1) and on an 18650 cell (stage 2).** LEDs, e-ink, light sensor, Wi-Fi, MQTT, the hub's state, fuel gauge, charger status and Home Assistant work on an ESP32-C6-DevKitC-1 ([breadboard prototype](../docs/breadboard.md)). Away mode and OTA are still to come. The [changes for PCB v1](../hardware/README.md#before-the-firmware-runs-on-it) and the battery-empty shutdown are written, built and host-tested, but have not run on a board yet. What's real and what's stubbed is listed [below](#status).
 
 ## Layout
 
@@ -16,12 +16,13 @@ firmware/
 │   ├── dm_lights/         LEDC PWM + blink timer
 │   ├── dm_net/            Wi-Fi (power save), MQTT, SNTP
 │   ├── dm_provision/      NVS settings; Improv + text console on USB
-│   ├── dm_telemetry/      MAX17048 fuel gauge, charger pins
+│   ├── dm_telemetry/      fuel gauge (MAX17048 or MAX17055), charger pins, light sensor
 │   └── dm_eink/           SSD1681 panel – interface only
 ├── test/host/             unit tests (CMake + gcc, cJSON fetched)
 ├── esphome/               ESPHome: example for mains-powered builds, INA228 power logger
 ├── partitions.csv         4 MB: NVS + two OTA slots
-└── sdkconfig.defaults     esp32c6, light sleep, USB console
+├── sdkconfig.defaults     esp32c6, light sleep, USB console; the breadboard's pins
+└── sdkconfig.defaults.pcb PCB v1 on top of it: pins, MAX17055, LEDs from SYS
 ```
 
 ## Build
@@ -33,6 +34,16 @@ cd firmware
 idf.py set-target esp32c6 build
 idf.py -p /dev/ttyACM0 flash monitor
 ```
+
+For **PCB v1**, with its own pins, fuel gauge and LED supply ([`sdkconfig.defaults.pcb`](sdkconfig.defaults.pcb)), in a build directory of its own:
+
+```bash
+idf.py -B build-pcb -D SDKCONFIG=build-pcb/sdkconfig \
+  -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.pcb" set-target esp32c6 build
+idf.py -B build-pcb -p /dev/ttyACM0 flash monitor
+```
+
+Set the cell's capacity for the fuel gauge first if it is not 3000 mAh (`menuconfig → doormutex → Battery`, or `CONFIG_DM_CELL_MAH` in the defaults file). CI builds both.
 
 Without installing anything except Docker – the same image CI uses:
 
@@ -66,9 +77,11 @@ ESP32-C6-DevKitC-1. All pins are in `idf.py menuconfig → doormutex → Pins`. 
 | Function | GPIO | Note |
 |---|---|---|
 | Red / yellow / green (MOSFET gates) | 2 / 3 / 6 | LP GPIOs, so the LP core could blink them in deep sleep later. 10 kΩ gate pull-down keeps them dark during boot |
-| I²C SDA / SCL | 22 / 23 | MAX17048 fuel gauge (0x36), VEML7700 light sensor (0x10) – STEMMA QT |
+| I²C SDA / SCL | 22 / 23 | fuel gauge (0x36: MAX17048 on the breadboard, MAX17055 on the PCB – `menuconfig → doormutex → Battery` says which), VEML7700 light sensor (0x10) |
 | E-ink DIN / CLK / CS / DC / RST / BUSY | 18 / 19 / 20 / 21 / 10 / 11 | Waveshare 1.54″ V2 (SSD1681) |
-| Charger CHG / PGOOD | – (off); 7 / 17 in stage 2 | BQ24074: both open-drain, active low. Set them in menuconfig for the battery build ([wiring, step 12](../docs/wiring.md#step-12-charge-status)) |
+| E-ink RST / BUSY on the PCB | 14 / 15 | the MINI module has no GPIO 10/11 |
+| Fuel gauge ALRT / INFO button on the PCB | 4 / 5 | LP GPIOs with pull-ups on the board: both wake the light from the sleep of an empty cell |
+| Charger CHG / PGOOD | – (off); 7 / 17 in stage 2 and on the PCB | BQ24074: both open-drain, active low. Set them in menuconfig for the battery build ([wiring, step 12](../docs/wiring.md#step-12-charge-status)) |
 | USB D− / D+ | 12 / 13 | native USB: flashing, console, Improv |
 
 Kept free: 4, 5, 8, 9, 15 (strapping; 8 is the DevKit's RGB LED, 9 the BOOT button), 0/1 (32 kHz crystal for more precise light sleep), 16 (UART0 TX: boot messages; 17, UART0 RX, is free only in stage 1).
@@ -106,11 +119,11 @@ The light subscribes to the hub's topics and has three of its own (`<id>` = `doo
 | `doormutex/<profile>/state` | hub → light | retained state JSON; the light uses `light` (and `until` for the failsafe) |
 | `doormutex/hub/online` | hub → light | `offline` (the hub's Last Will) → yellow blinks |
 | `doormutex/<profile>/display` | hub → light | e-ink frame, 5000 bytes (200 × 200, 1 bit, rows, MSB = left), without the battery – the light draws its own into the footer |
-| `doormutex/device/<id>/telemetry` | light → | retained: `battery` (%), `voltage` (V), `charging`, `usb`, `rssi`, `lux`, `light`, `fault`, `uptime`, `firmware`, `reset`, `outage` (see [connection watchdog](#connection-watchdog)), `profile`, `eink_battery` (the percentage drawn on the sign, `null` if none – the hub shows it in its preview) |
+| `doormutex/device/<id>/telemetry` | light → | retained: `battery` (%), `voltage` (V), `current` (mA into the cell, `null` without a sense resistor), `charging`, `charger_fault`, `usb`, `rssi`, `lux`, `light`, `fault`, `uptime`, `firmware`, `reset`, `outage` (see [connection watchdog](#connection-watchdog)), `profile`, `eink_battery` (the percentage drawn on the sign, `null` if none – the hub shows it in its preview) |
 | `doormutex/device/<id>/online` | light → | `online` / `offline` (Last Will) |
 | `doormutex/device/<id>/cmd` | → light | `identify`, `restart`, `ota <url>` (not implemented yet) |
 
-**Home Assistant:** the light announces its own device (`homeassistant/device/doormutex_<mac>/config`), linked to its profile's hub device: battery, battery voltage, charging, USB power, Wi-Fi signal, illuminance, light fault, last restart (with the outage as attributes), and *Identify* / *Restart* buttons. Entity IDs follow the hub's scheme, e.g. `sensor.doormutex_office_battery`.
+**Home Assistant:** the light announces its own device (`homeassistant/device/doormutex_<mac>/config`), linked to its profile's hub device: battery, battery voltage, battery current, charging, charger fault, USB power, Wi-Fi signal, illuminance, light fault, last restart (with the outage as attributes), and *Identify* / *Restart* buttons. Entity IDs follow the hub's scheme, e.g. `sensor.doormutex_office_battery`.
 
 ## Lamp patterns and failsafe
 
@@ -165,7 +178,7 @@ The [ESPHome variant](#esphome-mains-power) has the same built in: `reboot_timeo
 |---|---|---|
 | Active | Wi-Fi modem sleep (listen interval 3 beacons), automatic light sleep, permanent MQTT; LEDC keeps running in light sleep on the RC_FAST clock (`LEDC_SLEEP_MODE_KEEP_ALIVE`) | runs on the cell; first measurement about 9–10 mA at 4.0 V with one lamp lit ([power logger](../docs/breadboard.md#power-logger-ina228)). Not measured in detail yet |
 | Away (PC locked) | LEDs off, deep sleep, poll every 2 min | TODO |
-| Battery empty | "battery empty" on the e-ink, then off (~3.3 V) | TODO |
+| Battery empty | on the cell alone and below 3.3 V (ten seconds in a row, and before Wi-Fi comes up after a start): an empty battery on the e-ink, MQTT `offline`, deep sleep. Awake again every 30 min, on the INFO button or when the fuel gauge's alert sees a charger lift the cell (PCB); the light starts with USB power or once the cell is back above 3.6 V | written and host-tested; not run on a board yet. Needs the charger's PGOOD pin, and never triggers while a computer is on the chip's USB port |
 | USB | no saving needed; the cell is charged or held | reported via PGOOD |
 
 LED brightness: duty = brightness² (perceived brightness), scaled down by (3.0 V − V<sub>f</sub>) / (V<sub>cell</sub> − V<sub>f</sub>) above 3.0 V, so the light stays even as the cell drains (needs the fuel gauge).
@@ -188,15 +201,17 @@ LED brightness: duty = brightness² (perceived brightness), scaled down by (3.0 
 | Improv serial + console + NVS settings | ✅ on the breadboard (Improv from a script; not tried with ESP Web Tools yet) |
 | HA discovery + telemetry | ✅ on the breadboard: the device and its entities appear in Home Assistant |
 | MAX17048, charger pins | ✅ on the breadboard (stage 2): battery level, voltage, charging and USB power in Home Assistant |
+| MAX17055 (PCB): EZ configuration after a reset of the gauge, voltage, charge, current; charging from the current; CHG flashing as a charger fault | 🔨 written from the data sheet, host-tested arithmetic, builds – not run on a board yet |
 | OTA rollback confirmation | ✅ the first state from the hub marks the image valid |
 | E-ink (SSD1681) | ✅ on the breadboard: own driver from the datasheet, full refresh (~1.4 s) per new frame, panel in deep sleep between; partial refresh TODO |
 | Battery on the e-ink sign | ✅ host-tested and on the breadboard (stage 2): the light draws its battery (level, bolt while charging, percentage) into the hub's footer, pixel for pixel like the hub's renderer – the pieces are generated from it (`hub/internal/eink/battery_c_test.go`), the host tests compare with frames the hub rendered. Redrawn only when the battery appears or disappears, charging starts or stops, or the percentage moves by 5 points |
 | Light sensor (VEML7700) → brightness | ✅ on the breadboard: auto range, power-saving mode, brightness follows the room (below) |
-| Away mode / deep sleep, battery-empty cut-off | ⏳ TODO |
+| Battery-empty shutdown | 🔨 written, host-tested logic and picture – not run on a board yet |
+| Away mode / deep sleep | ⏳ TODO |
 | OTA download (`ota <url>`) | ⏳ TODO |
-| Info button | ⏳ TODO |
+| Info button | ⏳ TODO – today it only wakes the light from the sleep of an empty cell; `show` on the console prints its state |
 | ESP Web Tools manifest + flasher page | ⏳ TODO |
-| PCB v1: pins, MAX17055 driver, LED supply from SYS and the rest | ⏳ TODO – [the list](../hardware/README.md#before-the-firmware-runs-on-it) |
+| PCB v1: pins, MAX17055 driver, LED supply from SYS and the rest | 🔨 in `sdkconfig.defaults.pcb` and the code, built in CI – to be tried on the board; [the list](../hardware/README.md#before-the-firmware-runs-on-it) says what is left |
 
 ### Known issues
 
