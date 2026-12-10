@@ -39,6 +39,12 @@ esp_err_t dm_eink_init(const dm_eink_cfg_t *cfg);
 // twice is skipped (no needless refresh).
 esp_err_t dm_eink_show(const uint8_t *frame, size_t len);
 
+// dm_eink_show_final draws a frame of the light's own, without the battery
+// in its footer, and waits until the panel has it (at most timeout_ms) –
+// for the last picture before the light switches itself off. ESP_OK once
+// it is on the panel.
+esp_err_t dm_eink_show_final(const uint8_t *frame, uint32_t timeout_ms);
+
 // dm_eink_status describes the panel for the console: "not configured",
 // "waiting for a frame", "ok (refresh 1389 ms)" or what went wrong.
 const char *dm_eink_status(void);

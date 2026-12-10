@@ -49,6 +49,10 @@ esp_err_t dm_net_publish(const char *topic, const char *payload, size_t len, boo
 
 bool dm_net_connected(void);
 
+// dm_net_stop says goodbye – "offline" on the light's own topic, as its
+// Last Will would – and switches MQTT and Wi-Fi off, before deep sleep.
+void dm_net_stop(void);
+
 // dm_net_kick restarts the Wi-Fi connection – the connection watchdog's
 // first remedy when the light stays offline although it keeps retrying.
 void dm_net_kick(void);

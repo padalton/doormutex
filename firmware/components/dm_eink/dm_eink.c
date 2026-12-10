@@ -51,6 +51,8 @@ static struct {
     dm_battery_badge_t badge;     // the battery drawn into it, under mu
     bool pending;                 // under mu
     uint32_t shown_crc;           // the frame on the panel, under mu
+    bool plain;                   // draw the frame as it is, no battery (under mu)
+    SemaphoreHandle_t drawn;      // given after every refresh
     bool shown;                   // under mu
     bool ok;                      // the panel answered on the last refresh
     char status[48];
@@ -172,6 +174,9 @@ static void eink_task(void *arg)
         bool pending = e.pending;
         e.pending = false;
         dm_battery_badge_t badge = e.badge;
+        if (e.plain) {
+            badge.shown = false;
+        }
         if (pending) {
             memcpy(src, e.frame, sizeof(src));
         }
@@ -191,6 +196,7 @@ static void eink_task(void *arg)
             memcpy(buf, src, sizeof(buf));
         }
         draw(buf);
+        xSemaphoreGive(e.drawn);
         if (!e.ok) {
             // Try the same frame again with the next one from the hub.
             xSemaphoreTake(e.mu, portMAX_DELAY);
@@ -231,6 +237,7 @@ esp_err_t dm_eink_init(const dm_eink_cfg_t *cfg)
     };
     ESP_RETURN_ON_ERROR(spi_bus_add_device(SPI2_HOST, &dev, &e.spi), TAG, "spi device");
     e.mu = xSemaphoreCreateMutex();
+    e.drawn = xSemaphoreCreateBinary();
     if (xTaskCreate(eink_task, "eink", 3072, NULL, 4, &e.task) != pdPASS) {
         return ESP_ERR_NO_MEM;
     }
@@ -263,12 +270,44 @@ esp_err_t dm_eink_show(const uint8_t *frame, size_t len)
     memcpy(e.frame, frame, len);
     e.have_frame = true;
     e.pending = true;
+    e.plain = false;
     e.shown = true;
     e.shown_crc = crc;
     xSemaphoreGive(e.mu);
     ESP_LOGI(TAG, "new frame (crc %08lx)", (unsigned long)crc);
     xTaskNotifyGive(e.task);
     return ESP_OK;
+}
+
+esp_err_t dm_eink_show_final(const uint8_t *frame, uint32_t timeout_ms)
+{
+    if (e.task == NULL) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    xSemaphoreTake(e.mu, portMAX_DELAY);
+    memcpy(e.frame, frame, DM_EINK_BYTES);
+    e.have_frame = true;
+    e.pending = true;
+    e.plain = true;
+    e.shown = false; // whatever the hub sends next is new
+    xSemaphoreGive(e.mu);
+    // A refresh that was already running gives `drawn` too: wait for the
+    // one that drew this frame, i.e. until nothing is pending any more.
+    int64_t deadline = esp_timer_get_time() + (int64_t)timeout_ms * 1000;
+    xSemaphoreTake(e.drawn, 0);
+    xTaskNotifyGive(e.task);
+    for (;;) {
+        int64_t left = deadline - esp_timer_get_time();
+        if (left <= 0 || xSemaphoreTake(e.drawn, pdMS_TO_TICKS(left / 1000)) != pdTRUE) {
+            return ESP_ERR_TIMEOUT;
+        }
+        xSemaphoreTake(e.mu, portMAX_DELAY);
+        bool done = !e.pending;
+        xSemaphoreGive(e.mu);
+        if (done) {
+            return e.ok ? ESP_OK : ESP_FAIL;
+        }
+    }
 }
 
 void dm_eink_set_battery(int percent, bool charging)
