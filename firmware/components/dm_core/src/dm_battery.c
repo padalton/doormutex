@@ -1,6 +1,7 @@
 #include "dm_battery.h"
 
 #include <stdlib.h>
+#include <string.h>
 
 #include "dm_battery_font.h"
 
@@ -84,4 +85,17 @@ bool dm_battery_badge_update(dm_battery_badge_t *b, int percent, bool charging)
     b->percent = percent;
     b->charging = charging;
     return true;
+}
+
+void dm_battery_empty_frame(uint8_t *frame)
+{
+    memset(frame, 0xff, STRIDE * H); // white
+    // Body 120 × 56 with a 4 px wall, centred a little left of the middle
+    // to make room for the terminal.
+    const int x0 = 36, y0 = 72, x1 = 156, y1 = 128, wall = 4;
+    rect(frame, x0, y0, x1, y1, true);
+    rect(frame, x0 + wall, y0 + wall, x1 - wall, y1 - wall, false);
+    rect(frame, x1, y0 + 16, x1 + 8, y1 - 16, true); // terminal
+    // The last sliver, with a gap to the wall.
+    rect(frame, x0 + wall + 4, y0 + wall + 4, x0 + wall + 14, y1 - wall - 4, true);
 }

@@ -34,6 +34,12 @@ typedef struct {
 // DM_BATTERY_STEP or more since it was drawn. b then holds what to draw.
 bool dm_battery_badge_update(dm_battery_badge_t *b, int percent, bool charging);
 
+// dm_battery_empty_frame fills a whole frame with the picture the sign
+// keeps while the light is off for an empty cell: a large battery outline
+// with a last sliver of charge. No words – the light does not know the
+// hub's language.
+void dm_battery_empty_frame(uint8_t *frame);
+
 #ifdef __cplusplus
 }
 #endif

@@ -42,6 +42,16 @@ jobs:
           # One image for ESP Web Tools / esptool at offset 0.
           idf.py merge-bin -o doormutex-esp32c6-merged.bin
           ls -l build/doormutex.bin build/doormutex-esp32c6-merged.bin
+      - name: Build for PCB v1
+        shell: bash
+        working-directory: firmware
+        run: |
+          . "$IDF_PATH/export.sh" > /dev/null
+          idf.py -B build-pcb -D SDKCONFIG=build-pcb/sdkconfig \
+            -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.pcb" set-target esp32c6 build
+          idf.py -B build-pcb merge-bin -o doormutex-pcb-v1-merged.bin
+          grep -q '^CONFIG_DM_GAUGE_MAX17055=y' build-pcb/sdkconfig
+          ls -l build-pcb/doormutex.bin build-pcb/doormutex-pcb-v1-merged.bin
       - uses: actions/upload-artifact@v4
         with:
           name: doormutex-firmware-esp32c6
@@ -51,6 +61,16 @@ jobs:
             firmware/build/bootloader/bootloader.bin
             firmware/build/partition_table/partition-table.bin
             firmware/build/flash_args
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: doormutex-firmware-pcb-v1
+          path: |
+            firmware/build-pcb/doormutex.bin
+            firmware/build-pcb/doormutex-pcb-v1-merged.bin
+            firmware/build-pcb/bootloader/bootloader.bin
+            firmware/build-pcb/partition_table/partition-table.bin
+            firmware/build-pcb/flash_args
           if-no-files-found: error
 
   esphome:

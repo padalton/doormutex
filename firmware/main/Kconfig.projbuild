@@ -5,6 +5,7 @@ menu "doormutex"
         # firmware/README.md). LEDs on LP GPIOs (0–7) so the LP core could
         # blink them in deep sleep later; GPIO 4/5/8/9/15 are strapping
         # pins, 0/1 stay free for a 32 kHz crystal, 12/13 are USB.
+        # The PCB's pins and parts are in sdkconfig.defaults.pcb.
 
         config DM_GPIO_RED
             int "Red LED (MOSFET gate)"
@@ -29,6 +30,18 @@ menu "doormutex"
         config DM_GPIO_PGOOD
             int "Charger PGOOD (low = USB power); -1 = not wired"
             default -1
+        config DM_GPIO_GAUGE_ALERT
+            int "Fuel gauge ALRT (MAX17055, low = alert); -1 = not wired"
+            default -1
+            help
+                On an LP GPIO (0–7) it wakes the light from the sleep of
+                an empty cell as soon as a charger lifts the cell's voltage.
+        config DM_GPIO_INFO
+            int "INFO button (to ground); -1 = none"
+            default -1
+            help
+                On an LP GPIO (0–7) a press wakes the light from the sleep
+                of an empty cell, to look again whether it may start.
 
         config DM_GPIO_EINK_MOSI
             int "E-ink DIN (MOSI)"
@@ -50,6 +63,66 @@ menu "doormutex"
             default 11
     endmenu
 
+    menu "Battery"
+        choice DM_GAUGE
+            prompt "Fuel gauge"
+            default DM_GAUGE_MAX17048
+            help
+                Both answer at the same I²C address and cannot be told
+                apart by it; the firmware refuses a gauge that is the other
+                one rather than report numbers that are none.
+            config DM_GAUGE_MAX17048
+                bool "MAX17048 (breadboard: Adafruit 5580)"
+            config DM_GAUGE_MAX17055
+                bool "MAX17055 with a sense resistor (PCB v1)"
+        endchoice
+
+        config DM_GAUGE_RSENSE_MOHM
+            int "Sense resistor (mΩ)"
+            depends on DM_GAUGE_MAX17055
+            default 20
+        config DM_CELL_MAH
+            int "Nominal capacity of the cell (mAh)"
+            depends on DM_GAUGE_MAX17055
+            range 100 16000
+            default 3000
+            help
+                What is printed on the cell. The gauge starts from it and
+                learns the real capacity over the first charge cycles.
+        config DM_CHARGE_TERM_MA
+            int "Current at which the charger ends a charge (mA)"
+            depends on DM_GAUGE_MAX17055
+            default 100
+        config DM_GAUGE_MODEL_ID
+            int "Cell chemistry for the gauge (ModelID)"
+            depends on DM_GAUGE_MAX17055
+            range 0 15
+            default 0
+            help
+                0 for most Li-ion cells, 2 for NCR/NCA cells such as
+                Panasonic's, 6 for LiFePO4 (MAX17055 data sheet, ModelCfg).
+
+        config DM_CELL_EMPTY_MV
+            int "Cell voltage at which the light switches itself off (mV); 0 = never"
+            default 3300
+            help
+                On the cell alone and below this voltage the light shows an
+                empty battery on the sign and goes to deep sleep – before
+                the supply gives up without a warning (the PCB's supervisor
+                cuts the 3.3 V rail at 3.0 V). It starts again with USB
+                power, or once the cell is 0.3 V above this value.
+                Only where the charger's PGOOD pin is wired – without it
+                the light cannot tell the cell from a power supply – and
+                never while a computer is on the chip's own USB port.
+        config DM_EMPTY_RECHECK_S
+            int "Asleep for an empty cell: look again every (s)"
+            range 60 86400
+            default 1800
+            help
+                The light also wakes at once on the fuel gauge's alert pin
+                and on the INFO button, where the board has them.
+    endmenu
+
     menu "LEDs"
         config DM_VF_RED_MV
             int "Red forward voltage (mV)"
@@ -67,6 +140,13 @@ menu "doormutex"
                 The worst case near the cell's cut-off. Above it the duty
                 is scaled down so the brightness stays even as the cell
                 drains.
+        config DM_LED_USB_MV
+            int "LED supply while USB is plugged in (mV); 0 = same as on the cell"
+            default 0
+            help
+                For LEDs fed from the charger's output (PCB v1: SYS, 4.4 V
+                on USB, the cell's voltage otherwise). Leave 0 where the
+                LEDs hang on a regulated rail or straight on the cell.
         config DM_LED_LEVEL_RED
             int "Red level (%)"
             range 1 100
@@ -82,6 +162,17 @@ menu "doormutex"
             int "Green level (%)"
             range 1 100
             default 100
+    endmenu
+
+    menu "Light sensor"
+        config DM_AMBIENT_FACTOR_PCT
+            int "Reading × this = light in the room (%)"
+            range 1 100000
+            default 100
+            help
+                For a sensor behind a pinhole or a window, which sees only
+                a part of the room's light: compare its reading (`show` on
+                the console) with an open sensor once and put the ratio here.
     endmenu
 
     menu "E-ink"

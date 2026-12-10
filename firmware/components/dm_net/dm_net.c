@@ -369,6 +369,19 @@ bool dm_net_connected(void)
     return n.wifi_up && n.mqtt_up;
 }
 
+void dm_net_stop(void)
+{
+    n.want_connection = false;
+    if (n.mqtt != NULL) {
+        if (n.mqtt_up) {
+            esp_mqtt_client_publish(n.mqtt, n.topics.online, "offline", 0, 1, 1);
+            vTaskDelay(pdMS_TO_TICKS(500)); // let it and what was queued before leave
+        }
+        esp_mqtt_client_stop(n.mqtt);
+    }
+    esp_wifi_stop();
+}
+
 void dm_net_kick(void)
 {
     if (!n.want_connection) {

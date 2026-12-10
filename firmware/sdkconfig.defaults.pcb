@@ -1,0 +1,38 @@
+# PCB v1 (hardware/README.md) – on top of sdkconfig.defaults:
+#
+#   idf.py -B build-pcb -D SDKCONFIG=build-pcb/sdkconfig \
+#       -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.pcb" set-target esp32c6 build
+#
+# LEDs (2/3/6), I²C (22/23), e-paper DIN/CLK/CS/DC (18–21) and USB are the
+# breadboard's pins.
+
+# The MINI module has no GPIO 10/11.
+CONFIG_DM_GPIO_EINK_RST=14
+CONFIG_DM_GPIO_EINK_BUSY=15
+# The module hangs upside down in the enclosure, its plug at the top.
+CONFIG_DM_EINK_CONNECTOR_TOP=y
+
+# Charger status, open drain; the firmware's pull-ups are the only ones.
+CONFIG_DM_GPIO_CHG=7
+CONFIG_DM_GPIO_PGOOD=17
+
+# MAX17055 across 20 mΩ, its alert on an LP pin; the charger ends at 100 mA.
+CONFIG_DM_GAUGE_MAX17055=y
+CONFIG_DM_GAUGE_RSENSE_MOHM=20
+CONFIG_DM_CHARGE_TERM_MA=100
+CONFIG_DM_GPIO_GAUGE_ALERT=4
+# INFO button on an LP pin, 10 kΩ pull-up on the board.
+CONFIG_DM_GPIO_INFO=5
+
+# LEDs from SYS: 4.4 V on USB, the cell otherwise. Full duty at 3.6 V and
+# below; XINGLIGHT XL-2012, forward voltage in the middle of the data
+# sheets' range at 20 mA (red, yellow 1.9–2.4 V, green 2.6–3.4 V).
+CONFIG_DM_LED_USB_MV=4400
+CONFIG_DM_LED_REF_MV=3600
+CONFIG_DM_VF_RED_MV=2100
+CONFIG_DM_VF_YELLOW_MV=2100
+CONFIG_DM_VF_GREEN_MV=3000
+
+# The light sensor looks through a pinhole in the front: the factor is
+# still to be measured against an open sensor (100 = none).
+CONFIG_DM_AMBIENT_FACTOR_PCT=100
