@@ -34,7 +34,7 @@ depth = 45;
 wall = 1.8;
 // Front wall – carries the lens seats and the display window
 front_wall = 2.4;
-// Chamfer on the outer edges
+// Chamfer on the outer edges (not around the back face)
 edge_chamfer = 1.2;
 
 /* [Fits] */
@@ -369,12 +369,14 @@ cover_hole_len = cover_screw == "insert" ? 6.5 : 8;   // inserts e.g. M3 x 5.7 m
 
 module along_y() rotate([-90, 0, 0]) children();   // +z → +y
 
-// Box with all twelve edges chamfered; origin at the min corner.
+// Box with chamfered edges, except the four around its +y face; origin at the
+// min corner. The back cover prints with that face on the bed and has its
+// screw holes in the corners: a chamfer there prints badly and the corners lift.
 module chamfered_box(s, c) {
   hull() {
     translate([c, 0, c]) cube([s.x - 2 * c, s.y, s.z - 2 * c]);
-    translate([0, c, c]) cube([s.x, s.y - 2 * c, s.z - 2 * c]);
-    translate([c, c, 0]) cube([s.x - 2 * c, s.y - 2 * c, s.z]);
+    translate([0, c, c]) cube([s.x, s.y - c, s.z - 2 * c]);
+    translate([c, c, 0]) cube([s.x - 2 * c, s.y - c, s.z]);
   }
 }
 
