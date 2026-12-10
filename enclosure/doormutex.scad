@@ -88,8 +88,10 @@ eink_panel_t = 1.2;
 eink_panel = [31.8, 37.32];
 // Active area of the 200 x 200 px panel
 eink_active = [27.6, 27.6];
-// Offset of the active area from the module centre (x, z). TODO verify
-eink_active_offset = [0, 0];
+// Offset of the active area from the module centre: sideways, and along the
+// module towards its plug (measured on the module, between 2.9 and 3.4 mm;
+// with 3.2 the window lines up in the print)
+eink_active_offset = [0, 3.2];
 // Margin of the window around the active area
 eink_margin = 0.5;
 // 45° bevel around the window on the front face
@@ -314,6 +316,8 @@ shell_color = "#3a3d44";
 function chamber_z(i) = SH + chamber_h * (i + 0.5); // 0 green, 1 yellow, 2 red
 // PCB build: the module sits low in the sign, upside down, its plug above it
 eink_z = pcb ? wall + 0.5 + eink_module[1] / 2 : (wall + SH - divider_t / 2) / 2;
+// where the module's plug points: up in the PCB build, down on the breadboard
+eink_plug_dir = pcb ? 1 : -1;
 
 // PCB v1: the board's front face lies against the back of the cones.
 pcb_front = front_wall + cone_depth + 1.2;  // 1.2 = cap_t
@@ -429,7 +433,7 @@ module eink_standoffs() translate([0, front_wall - eps, 0]) eink_holes(4.5, eink
 
 module eink_window() {
   a = eink_active + [2, 2] * eink_margin;
-  c = [eink_active_offset[0], eink_z + eink_active_offset[1]];
+  c = [eink_active_offset[0], eink_z + eink_plug_dir * eink_active_offset[1]];
   translate([c[0] - a[0] / 2, -1, c[1] - a[1] / 2]) cube([a[0], front_wall + 2, a[1]]);
   hull() {
     translate([c[0] - a[0] / 2 - eink_bevel, -1, c[1] - a[1] / 2 - eink_bevel]) cube([a[0] + 2 * eink_bevel, 1, a[1] + 2 * eink_bevel]);
