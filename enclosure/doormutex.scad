@@ -78,14 +78,15 @@ visor_ring_t = 2.0;
 dowel_d = 1.75;
 
 /* [E-ink module] */
-// Waveshare 1.54" e-Paper Module V2, mounted rotated (W x H). TODO verify on the module
-eink_module = [33, 48];
+// Waveshare 1.54" e-Paper Module V2, mounted rotated (W x H), measured
+eink_module = [33.3, 48.8];
 // PCB thickness of the module
 eink_pcb_t = 1.6;
-// Panel thickness (glued to the front of the module PCB). TODO verify
+// Panel thickness (glued to the front of the module PCB), measured
 eink_panel_t = 1.2;
-// Panel outline (W x H, rotated like the module). TODO verify
-eink_panel = [31.8, 37.32];
+// Panel outline (W x H, rotated like the module), measured; its edge is
+// 5.5 mm from the board's edge at the plug, so it is centred within 0.2 mm
+eink_panel = [32, 37.5];
 // Active area of the 200 x 200 px panel
 eink_active = [27.6, 27.6];
 // Offset of the active area from the module centre: sideways, and along the
@@ -96,8 +97,9 @@ eink_active_offset = [0, 3.2];
 eink_margin = 0.5;
 // 45° bevel around the window on the front face
 eink_bevel = 1.0;
-// Distance of the module's mounting holes from its edges. TODO verify
-eink_hole_inset = 2.5;
+// Pitch of the module's four mounting holes (3 mm, about 2.8 mm from the
+// edges); the module fits these in the print
+eink_hole_pitch = [28, 43];
 // Hole for M2 self-tapping screws
 eink_hole_d = 1.8;
 
@@ -110,25 +112,35 @@ m3_hole_d = 2.8;
 rib = 6;
 // Where the corner ribs start behind the front wall
 rib_start = 12;
-// ESP32-C6-DevKitC-1 board (W x H), component side towards the back cover. TODO verify
-devkit = [25.4, 51.8];
+// ESP32-C6-DevKitC-1 board (W x H), component side towards the back cover:
+// measured; Espressif's drawing (v1.2) has 25.4 x 51.8
+devkit = [25.5, 52.2];
+// The module's antenna (W x length past the board's top edge, on the
+// component side) and the height of its shield can, from Espressif's drawing
+devkit_antenna = [18, 6.35];
+devkit_can_h = 3.1;
 // Space between back cover and DevKit (the USB-C sockets sit in it)
 devkit_gap = 7;
-// USB-C socket used (x offset from the board centre). TODO verify
-usb_x = -6.5;
+// USB-C socket used, the one marked "USB": x offset from the board centre
+// (5.5 mm from the long edge in Espressif's drawing, measured about 5)
+usb_x = -7.2;
 // USB-C socket: width, height
 usb_socket = [8.94, 3.2];
-// BOOT and RESET buttons (x, z from the board's bottom centre) – pin holes. TODO verify
-devkit_buttons = [[-8, 4], [8, 4]];
-// Charger Adafruit 4755 (bq24074), W x H. TODO verify
-charger = [28, 40];
-// Mounting hole distance from the charger's edges. TODO verify
-charger_hole_inset = 2.5;
-// 18650 holder with leads (W x H x D). TODO verify
-holder = [21, 77, 19];
+// BOOT and RESET buttons (x, z from the board's bottom centre) – pin holes;
+// from Espressif's drawing
+devkit_buttons = [[-5, 12.75], [5, 12.75]];
+// Charger Adafruit 4755 (bq24074), board W x H: from Adafruit's board file
+// (1.3" x 1.5"); measured 33 x 40 over the sockets
+charger = [33.02, 38.1];
+// How far the DC jack reaches past the board's edge; it points up
+charger_overhang = 1.9;
+// Mounting hole (2.5 mm) distance from the charger's edges, from the board file
+charger_hole_inset = 2.54;
+// 18650 holder with leads (W x H x D), measured
+holder = [21, 76, 20.5];
 // Fuel gauge Adafruit 5580 (STEMMA QT, 1" x 0.7"), mounted upright
 gauge = [17.8, 25.4];
-// Buck-boost module, glued with a foam pad: TPS63020 module (~16 x 24 mm). TODO verify
+// Buck-boost module, glued with a foam pad: TPS63020 module (16 x 24 mm, measured).
 // The Pololu S7V8F3 (10.2 x 12.7 mm) fits the same spot.
 boost = [16, 24];
 // Light sensor Adafruit 4162 VEML7700 (1" x 0.7"), lying under the top wall
@@ -314,8 +326,9 @@ lamp_colors = ["#1fa84f", "#f5b301", "#e5322d"];
 shell_color = "#3a3d44";
 
 function chamber_z(i) = SH + chamber_h * (i + 0.5); // 0 green, 1 yellow, 2 red
-// PCB build: the module sits low in the sign, upside down, its plug above it
-eink_z = pcb ? wall + 0.5 + eink_module[1] / 2 : (wall + SH - divider_t / 2) / 2;
+// PCB build: the module sits low in the sign, upside down, its plug above
+// it; its lower edge is 0.1 mm above the bottom wall
+eink_z = pcb ? wall + 0.1 + eink_module[1] / 2 : (wall + SH - divider_t / 2) / 2;
 // where the module's plug points: up in the PCB build, down on the breadboard
 eink_plug_dir = pcb ? 1 : -1;
 
@@ -349,7 +362,10 @@ for (p = foot_magnets) {
   assert(norm([max(abs(p[0] - UX) - 7, 0), max(usb_y - 4.5 - p[1], 0)]) >= r, "a magnet pocket of the foot reaches the USB slot");
 }
 
-charger_z = [dk_z0 + devkit[1] + 3, dk_z0 + devkit[1] + 3 + charger[1]];
+// The charger starts 1.5 mm above the tip of the DevKit's antenna: its parts
+// face the front and would meet the antenna, which lies in the same plane.
+charger_z0 = dk_z0 + devkit[1] + devkit_antenna[1] + 1.5;
+charger_z = [charger_z0, charger_z0 + charger[1]];
 holder_z = [ih_top - 10 - holder[1], ih_top - 10];
 holder_x = [-iw / 2 + 0.3, -iw / 2 + 0.3 + holder[0]];
 gauge_x = [iw / 2 - gauge[0], iw / 2];
@@ -428,7 +444,7 @@ module corner_ribs()
 
 module eink_holes(d, h)
   for (sx = [-1, 1], sz = [-1, 1])
-    translate([sx * (eink_module[0] / 2 - eink_hole_inset), 0, eink_z + sz * (eink_module[1] / 2 - eink_hole_inset)])
+    translate([sx * eink_hole_pitch[0] / 2, 0, eink_z + sz * eink_hole_pitch[1] / 2])
       along_y() cylinder(d = d, h = h);
 
 module eink_standoffs() translate([0, front_wall - eps, 0]) eink_holes(4.5, eink_panel_t + 0.2);
@@ -562,20 +578,28 @@ function charger_holes() = [for (sx = [-1, 1], sz = [0, 1])
   [sx * (charger[0] / 2 - charger_hole_inset), charger_z[sz] + (sz ? -1 : 1) * charger_hole_inset]];
 function gauge_holes() = [for (sz = [-1, 1]) [(gauge_x[0] + gauge_x[1]) / 2, (gauge_z[0] + gauge_z[1]) / 2 + sz * (gauge[1] / 2 - 2.54)]];
 
-// DevKit: four posts (the lower pair above the USB-C sockets), guides along
-// the long edges and a snap lip at the top edge – the pin headers run along
-// the long edges, the top end (antenna) is bare on the pin side.
+// DevKit: four posts, guides along the long edges and two snap lips at the
+// top corners. The header pins are soldered along the long edges, so the
+// board is bare there only between the USB-C sockets' legs and the first
+// pin: that is where the lower posts stand. The upper pair stands on the
+// module's shield can. The antenna reaches past the top edge between the lips.
 module devkit_mount() {
   w = devkit[0] + 2 * tol;
-  for (sx = [-1, 1], z = [dk_z0 + 9, dk_z0 + devkit[1] - 1.5])
-    translate([sx * (devkit[0] / 2 - 1.5), dk_back, z]) along_y() cylinder(d = 3, h = devkit_gap + eps);
+  for (sx = [-1, 1]) {
+    translate([sx * (devkit[0] / 2 - 1.5), dk_back, dk_z0 + 9]) along_y() cylinder(d = 3, h = devkit_gap + eps);
+    translate([sx * 5, dk_back + devkit_can_h + 0.1, dk_z0 + devkit[1] - 8]) along_y() cylinder(d = 3, h = devkit_gap - devkit_can_h - 0.1 + eps);
+  }
   for (sx = [-1, 1], z = [dk_z0 + devkit[1] / 4, dk_z0 + devkit[1] * 3 / 4])
     translate([sx > 0 ? w / 2 : -w / 2 - 1.2, dk_front - 1, z - 4]) cube([1.2, back_in - dk_front + 1 + eps, 8]);
   zt = dk_z0 + devkit[1] + tol;
-  translate([-4, dk_front - 1.4, zt]) cube([8, back_in - dk_front + 1.4 + eps, 1.2]);
-  // lip: a 45° diamond, so both snapping in and printing work
-  translate([4, 0, 0]) rotate([0, -90, 0]) linear_extrude(8)
-    polygon([[zt, dk_front - 0.05], [zt - 0.6, dk_front - 0.65], [zt, dk_front - 1.25]]);
+  x0 = devkit_antenna[0] / 2 + 0.6;  // beside the antenna
+  lw = w / 2 - x0;
+  for (sx = [-1, 1]) translate([sx > 0 ? x0 : -x0 - lw, 0, 0]) {
+    translate([0, dk_front - 1.4, zt]) cube([lw, back_in - dk_front + 1.4 + eps, 1.2]);
+    // lip: a 45° diamond, so both snapping in and printing work
+    translate([lw, 0, 0]) rotate([0, -90, 0]) linear_extrude(lw)
+      polygon([[zt, dk_front - 0.05], [zt - 0.6, dk_front - 0.65], [zt, dk_front - 1.25]]);
+  }
 }
 
 module holder_cradle() {
@@ -754,10 +778,15 @@ module dummies_breadboard() {
   }
   // DevKit with USB-C socket and pin headers
   color("#20304a") box([-devkit[0] / 2, dk_front, dk_z0], [devkit[0], 1.6, devkit[1]]);
-  color("silver") box([usb_x - usb_socket[0] / 2, dk_back, dk_z0], [usb_socket[0], usb_socket[1], 7.3]);
+  // both USB-C sockets, the module with its shield can and its antenna
+  color("silver") for (sx = [-1, 1]) box([sx * usb_x - usb_socket[0] / 2, dk_back, dk_z0], [usb_socket[0], usb_socket[1], 7.3]);
+  color("#333") box([-devkit_antenna[0] / 2, dk_back, dk_z0 + devkit[1] - 19.15], [devkit_antenna[0], 0.8, 19.15 + devkit_antenna[1]]);
+  color("silver") box([-7.9, dk_back + 0.8, dk_z0 + devkit[1] - 18.2], [15.8, devkit_can_h - 0.8, 17.9]);
   color("#222") for (sx = [-1, 1]) box([sx * (devkit[0] / 2 - 1.27) - 1.27, dk_front - 8.5, dk_z0 + 3], [2.54, 8.5, devkit[1] - 6]);
   // charger, gauge, light sensor, buck-boost
   color("#1a1a1a") box([-charger[0] / 2, back_in - standoff_h - 1.6, charger_z[0]], [charger[0], 1.6, charger[1]]);
+  // its DC jack and USB-C socket at the upper end
+  color("#222") box([-charger[0] / 2 + 4, back_in - standoff_h - 1.6 - 11.4, charger_z[1] - 12], [charger[0] - 8, 11.4, 12 + charger_overhang]);
   color("#1a1a1a") box([gauge_x[0], back_in - standoff_h - 1.6, gauge_z[0]], [gauge[0], 1.6, gauge[1]]);
   color("#1a1a1a") box([-als[0] / 2, als_y - als[1] / 2, als_zb], [als[0], als[1], 1.6]);
   color("#2a6a2a") box([boost_pos[0] - boost[0] / 2, back_in - 2.6, boost_pos[1] - boost[1] / 2], [boost[0], 2, boost[1]]);
