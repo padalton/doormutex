@@ -50,6 +50,8 @@ static struct {
     bool have_frame;              // under mu
     dm_battery_badge_t badge;     // the battery drawn into it, under mu
     bool pending;                 // under mu
+    bool drawing;                 // under mu
+    bool badge_stale;             // the battery changed while there was no frame to draw it into (under mu)
     uint32_t shown_crc;           // the frame on the panel, under mu
     bool plain;                   // draw the frame as it is, no battery (under mu)
     SemaphoreHandle_t drawn;      // given after every refresh
@@ -179,6 +181,7 @@ static void eink_task(void *arg)
         }
         if (pending) {
             memcpy(src, e.frame, sizeof(src));
+            e.drawing = true;
         }
         xSemaphoreGive(e.mu);
         if (!pending) {
@@ -196,13 +199,14 @@ static void eink_task(void *arg)
             memcpy(buf, src, sizeof(buf));
         }
         draw(buf);
-        xSemaphoreGive(e.drawn);
+        xSemaphoreTake(e.mu, portMAX_DELAY);
+        e.drawing = false;
         if (!e.ok) {
             // Try the same frame again with the next one from the hub.
-            xSemaphoreTake(e.mu, portMAX_DELAY);
             e.shown = false;
-            xSemaphoreGive(e.mu);
         }
+        xSemaphoreGive(e.mu);
+        xSemaphoreGive(e.drawn);
     }
 }
 
@@ -217,6 +221,10 @@ esp_err_t dm_eink_init(const dm_eink_cfg_t *cfg)
     gpio_config_t out = {.pin_bit_mask = (1ULL << cfg->gpio_dc) | (1ULL << cfg->gpio_rst), .mode = GPIO_MODE_OUTPUT};
     ESP_RETURN_ON_ERROR(gpio_config(&out), TAG, "dc/rst");
     gpio_set_level(cfg->gpio_rst, 1);
+    gpio_set_level(cfg->gpio_dc, 0);
+    // After a deep sleep the lines are still held (dm_eink_hold).
+    gpio_hold_dis(cfg->gpio_rst);
+    gpio_hold_dis(cfg->gpio_dc);
     gpio_config_t in = {.pin_bit_mask = 1ULL << cfg->gpio_busy, .mode = GPIO_MODE_INPUT};
     ESP_RETURN_ON_ERROR(gpio_config(&in), TAG, "busy");
 
@@ -236,6 +244,9 @@ esp_err_t dm_eink_init(const dm_eink_cfg_t *cfg)
         .queue_size = 1,
     };
     ESP_RETURN_ON_ERROR(spi_bus_add_device(SPI2_HOST, &dev, &e.spi), TAG, "spi device");
+    gpio_hold_dis(cfg->gpio_cs);
+    gpio_hold_dis(cfg->gpio_sclk);
+    gpio_hold_dis(cfg->gpio_mosi);
     e.mu = xSemaphoreCreateMutex();
     e.drawn = xSemaphoreCreateBinary();
     if (xTaskCreate(eink_task, "eink", 3072, NULL, 4, &e.task) != pdPASS) {
@@ -264,13 +275,28 @@ esp_err_t dm_eink_show(const uint8_t *frame, size_t len)
     uint32_t crc = esp_rom_crc32_le(0, frame, len);
     xSemaphoreTake(e.mu, portMAX_DELAY);
     if (e.shown && crc == e.shown_crc) {
+        // The same frame again, e.g. after a reconnect – or after a deep
+        // sleep: then the panel has it, but the buffer the battery is
+        // redrawn into is empty.
+        bool redraw = false;
+        if (!e.have_frame) {
+            memcpy(e.frame, frame, len);
+            e.have_frame = true;
+            redraw = e.badge_stale;
+            e.pending = redraw;
+            e.badge_stale = false;
+        }
         xSemaphoreGive(e.mu);
-        return ESP_OK; // the same frame again, e.g. after a reconnect
+        if (redraw) {
+            xTaskNotifyGive(e.task);
+        }
+        return ESP_OK;
     }
     memcpy(e.frame, frame, len);
     e.have_frame = true;
     e.pending = true;
     e.plain = false;
+    e.badge_stale = false;
     e.shown = true;
     e.shown_crc = crc;
     xSemaphoreGive(e.mu);
@@ -316,7 +342,11 @@ void dm_eink_set_battery(int percent, bool charging)
         return;
     }
     xSemaphoreTake(e.mu, portMAX_DELAY);
-    bool redraw = dm_battery_badge_update(&e.badge, percent, charging) && e.have_frame;
+    bool redraw = dm_battery_badge_update(&e.badge, percent, charging);
+    if (redraw && !e.have_frame) {
+        e.badge_stale = true;
+        redraw = false;
+    }
     if (redraw) {
         e.pending = true;
     }
@@ -341,4 +371,54 @@ int dm_eink_battery(void)
     int p = e.badge.shown && e.have_frame ? e.badge.percent : -1;
     xSemaphoreGive(e.mu);
     return p;
+}
+
+bool dm_eink_busy(void)
+{
+    if (e.task == NULL) {
+        return false;
+    }
+    xSemaphoreTake(e.mu, portMAX_DELAY);
+    bool busy = e.pending || e.drawing;
+    xSemaphoreGive(e.mu);
+    return busy;
+}
+
+void dm_eink_memo(dm_eink_memo_t *m)
+{
+    memset(m, 0, sizeof(*m));
+    if (e.task == NULL) {
+        return;
+    }
+    xSemaphoreTake(e.mu, portMAX_DELAY);
+    // A frame of the light's own (plain) or one the panel did not take is
+    // not worth remembering: the hub's next one is drawn in any case.
+    m->shown = e.shown && !e.plain && !e.pending && !e.drawing;
+    m->crc = e.shown_crc;
+    m->badge = e.badge;
+    xSemaphoreGive(e.mu);
+}
+
+void dm_eink_restore(const dm_eink_memo_t *m)
+{
+    if (e.task == NULL || !m->shown) {
+        return;
+    }
+    xSemaphoreTake(e.mu, portMAX_DELAY);
+    e.shown = true;
+    e.shown_crc = m->crc;
+    e.badge = m->badge;
+    xSemaphoreGive(e.mu);
+    snprintf(e.status, sizeof(e.status), "kept across the sleep");
+}
+
+void dm_eink_hold(void)
+{
+    if (e.task == NULL) {
+        return;
+    }
+    const int pins[] = {e.cfg.gpio_rst, e.cfg.gpio_cs, e.cfg.gpio_dc, e.cfg.gpio_sclk, e.cfg.gpio_mosi};
+    for (size_t i = 0; i < sizeof(pins) / sizeof(pins[0]); i++) {
+        gpio_hold_en(pins[i]);
+    }
 }

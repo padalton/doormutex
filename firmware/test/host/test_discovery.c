@@ -13,7 +13,7 @@ void test_discovery(void)
     const uint8_t mac[6] = {0x40, 0x4c, 0xca, 0xa1, 0xb2, 0xc3};
     dm_device_t dev = {
         .profile = "teen-room", .base_topic = "doormutex", .discovery_prefix = "homeassistant",
-        .firmware = "0.1.0", .model = "ESP32-C6 traffic light",
+        .firmware = "0.1.0", .model = "ESP32-C6 traffic light", .board = "pcb-v1",
     };
     dm_device_id(mac, dev.id, sizeof(dev.id));
     CHECK_STR(dev.id, "doormutex-a1b2c3");
@@ -36,6 +36,7 @@ void test_discovery(void)
     const cJSON *device = cJSON_GetObjectItemCaseSensitive(root, "device");
     CHECK_STR(str(device, "via_device"), "doormutex_teen_room"); // the hub's profile device
     CHECK_STR(str(device, "sw_version"), "0.1.0");
+    CHECK_STR(str(device, "hw_version"), "pcb-v1");
     CHECK_STR(str(root, "availability_topic"), t.online);
     CHECK_STR(str(root, "state_topic"), t.telemetry);
     const cJSON *c = cJSON_GetObjectItemCaseSensitive(root, "components");
@@ -56,11 +57,19 @@ void test_discovery(void)
     CHECK_STR(str(current, "unit_of_measurement"), "mA");
     const cJSON *chg_fault = cJSON_GetObjectItemCaseSensitive(c, "charger_fault");
     CHECK_STR(str(chg_fault, "device_class"), "problem");
+    const cJSON *update = cJSON_GetObjectItemCaseSensitive(c, "update");
+    CHECK_STR(str(update, "default_entity_id"), "button.doormutex_teen_room_update");
+    CHECK_STR(str(update, "command_topic"), t.cmd);
+    CHECK_STR(str(update, "payload_press"), "ota latest");
+    const cJSON *sleeping = cJSON_GetObjectItemCaseSensitive(c, "sleeping");
+    CHECK_STR(str(sleeping, "default_entity_id"), "binary_sensor.doormutex_teen_room_sleeping");
+    const cJSON *fw_update = cJSON_GetObjectItemCaseSensitive(c, "firmware_update");
+    CHECK_STR(str(fw_update, "value_template"), "{{ value_json.ota }}");
     cJSON_Delete(root);
 
-    // main.c publishes it from a 5120-byte buffer – with room for a longer
+    // main.c publishes it from a 6144-byte buffer – with room for a longer
     // profile name and a few more entities.
-    CHECK(n < 4600);
+    CHECK(n < 5400);
     // Too small a buffer fails cleanly.
     CHECK_INT(dm_discovery(&dev, topic, sizeof(topic), payload, 64), 0);
 
@@ -79,7 +88,20 @@ void test_discovery(void)
     CHECK(cJSON_IsNull(cJSON_GetObjectItemCaseSensitive(root, "lux")));
     CHECK(cJSON_IsNull(cJSON_GetObjectItemCaseSensitive(root, "current"))); // no sense resistor
     CHECK(cJSON_IsFalse(cJSON_GetObjectItemCaseSensitive(root, "charger_fault")));
+    CHECK_INT(cJSON_GetObjectItemCaseSensitive(root, "sleep")->valueint, 0); // awake
+    CHECK_STR(str(root, "ota"), "none");
     cJSON_Delete(root);
+
+    // Before a sleep in away mode, and while an update runs.
+    tel.sleep_s = 120;
+    tel.ota = "downloading";
+    CHECK(dm_telemetry_json(&tel, doc, sizeof(doc)) > 0);
+    root = cJSON_Parse(doc);
+    CHECK_INT(cJSON_GetObjectItemCaseSensitive(root, "sleep")->valueint, 120);
+    CHECK_STR(str(root, "ota"), "downloading");
+    cJSON_Delete(root);
+    tel.sleep_s = 0;
+    tel.ota = NULL;
 
     tel.has_current = true;
     tel.current_ma = -9.6f;

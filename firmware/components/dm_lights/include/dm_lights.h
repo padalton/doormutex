@@ -38,6 +38,9 @@ void dm_lights_test(int mask);
 
 dm_light_t dm_lights_current(void);
 
+// dm_lights_busy: identify or a lamp test is running.
+bool dm_lights_busy(void);
+
 #ifdef __cplusplus
 }
 #endif

@@ -218,6 +218,39 @@ menu "doormutex"
             default 14400
     endmenu
 
+    menu "Away mode"
+        config DM_AWAY_LINGER_S
+            int "Awake this long after the hub says 'away', before the first sleep (s)"
+            range 5 3600
+            default 30
+            help
+                While the hub's status is "away" and the light runs on its cell,
+                it sleeps and looks every `away_poll` seconds (a setting on the
+                console, 120 by default, 0 = stay connected). A short absence –
+                the screen locked for a moment – does not send it to sleep.
+                Needs the charger's PGOOD pin: without it the light cannot tell
+                the cell from a power supply and stays awake.
+        config DM_AWAY_CONNECT_S
+            int "A look gives up without the hub's state after (s)"
+            range 5 120
+            default 20
+        config DM_AWAY_MAX_MISSES
+            int "Looks in a row without the hub's state before the light stays awake"
+            range 1 100
+            default 3
+            help
+                Awake, the light blinks yellow like any light that lost its hub,
+                and the connection watchdog takes over.
+    endmenu
+
+    config DM_OTA_RELEASES
+        string "Where firmware updates come from"
+        default "https://github.com/padalton/doormutex/releases"
+        help
+            The release page of a GitHub repository: `ota latest` fetches
+            <this>/latest/download/doormutex-firmware-<board>.bin, `ota 0.5.0`
+            <this>/download/v0.5.0/doormutex-firmware-<board>.bin.
+
     config DM_TELEMETRY_INTERVAL_S
         int "Telemetry interval (s)"
         default 300

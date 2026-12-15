@@ -25,6 +25,11 @@ typedef struct {
     // on_eink runs `eink`: a test picture on the sign; false if there is no
     // panel to draw on. May be NULL.
     bool (*on_eink)(void);
+    // on_ota runs `ota`: the argument as typed ("" = the latest release); may be NULL.
+    void (*on_ota)(const char *arg);
+    // on_nap runs `nap`: sleep for so many seconds as in away mode. Returns
+    // NULL if the light goes to sleep, or why not. May be NULL.
+    const char *(*on_nap)(int seconds);
     // on_status writes live values (sensors, panel) for `show`; may be NULL.
     void (*on_status)(char *out, size_t cap);
 } dm_serial_cfg_t;

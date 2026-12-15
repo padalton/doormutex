@@ -46,3 +46,5 @@ void test_config(void);
 void test_discovery(void);
 void test_battery(void);
 void test_gauge(void);
+void test_away(void);
+void test_ota(void);

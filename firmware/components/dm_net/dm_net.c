@@ -40,6 +40,7 @@ static struct {
     int sock_errno;  // last MQTT socket error
     char mqtt_error[40];
     bool clock_valid;
+    dm_net_hint_t hint;
     esp_mqtt_client_handle_t mqtt;
     const dm_config_t *cfg;
     const dm_device_t *dev;
@@ -109,6 +110,8 @@ static void retry_cb(void *arg)
     }
 }
 
+static void configure_sta(const char *ssid, const char *password);
+
 static void on_wifi(void *arg, esp_event_base_t base, int32_t id, void *data)
 {
     (void)arg;
@@ -134,7 +137,15 @@ static void on_wifi(void *arg, esp_event_base_t base, int32_t id, void *data)
         }
         n.kicked = false;
         link_changed();
-        if (n.want_connection) {
+        if (n.hint.valid) {
+            // The access point of before the sleep is gone or has moved: look
+            // for the network on all channels, and do it now.
+            n.hint.valid = false;
+            configure_sta(NULL, NULL);
+            if (n.want_connection) {
+                wifi_connect();
+            }
+        } else if (n.want_connection) {
             schedule_retry();
         }
         break;
@@ -191,18 +202,35 @@ static void configure_sta(const char *ssid, const char *password)
     } else {
         esp_wifi_get_config(WIFI_IF_STA, &c);
     }
+    // Only new credentials go to flash; how to find the network is decided
+    // anew at every start.
+    esp_wifi_set_storage(ssid != NULL ? WIFI_STORAGE_FLASH : WIFI_STORAGE_RAM);
     c.sta.listen_interval = LISTEN_INTERVAL;
     c.sta.pmf_cfg.capable = true;
-    // Roaming between mesh access points: pick the strongest one.
-    c.sta.scan_method = WIFI_ALL_CHANNEL_SCAN;
-    c.sta.sort_method = WIFI_CONNECT_AP_BY_SIGNAL;
-    esp_wifi_set_config(WIFI_IF_STA, &c);
+    if (ssid == NULL && n.hint.valid) {
+        c.sta.scan_method = WIFI_FAST_SCAN;
+        c.sta.channel = n.hint.channel;
+        memcpy(c.sta.bssid, n.hint.bssid, sizeof(c.sta.bssid));
+        c.sta.bssid_set = true;
+    } else {
+        // Roaming between mesh access points: pick the strongest one.
+        c.sta.scan_method = WIFI_ALL_CHANNEL_SCAN;
+        c.sta.sort_method = WIFI_CONNECT_AP_BY_SIGNAL;
+        c.sta.channel = 0;
+        c.sta.bssid_set = false;
+        memset(c.sta.bssid, 0, sizeof(c.sta.bssid));
+    }
+    esp_err_t err = esp_wifi_set_config(WIFI_IF_STA, &c);
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "Wi-Fi config: %s", esp_err_to_name(err));
+    }
 }
 
 esp_err_t dm_net_try_wifi(const char *ssid, const char *password, uint32_t timeout_ms)
 {
     n.want_connection = true;
     n.retry_ms = 1000;
+    n.hint.valid = false;
     esp_wifi_disconnect();
     configure_sta(ssid, password);
     xEventGroupClearBits(n.events, BIT_GOT_IP);
@@ -369,17 +397,42 @@ bool dm_net_connected(void)
     return n.wifi_up && n.mqtt_up;
 }
 
-void dm_net_stop(void)
+void dm_net_stop(bool goodbye)
 {
     n.want_connection = false;
+    esp_timer_stop(n.retry);
     if (n.mqtt != NULL) {
         if (n.mqtt_up) {
-            esp_mqtt_client_publish(n.mqtt, n.topics.online, "offline", 0, 1, 1);
-            vTaskDelay(pdMS_TO_TICKS(500)); // let it and what was queued before leave
+            if (goodbye) {
+                esp_mqtt_client_publish(n.mqtt, n.topics.online, "offline", 0, 1, 1);
+            }
+            // Let it and what was queued before leave. Stopping the client
+            // sends DISCONNECT, so the broker keeps the Last Will to itself.
+            vTaskDelay(pdMS_TO_TICKS(goodbye ? 500 : 150));
         }
-        esp_mqtt_client_stop(n.mqtt);
+        if (atomic_load(&mqtt_started)) {
+            esp_mqtt_client_stop(n.mqtt);
+        }
     }
+    vTaskDelay(pdMS_TO_TICKS(50)); // the DISCONNECT on its way
     esp_wifi_stop();
+}
+
+void dm_net_set_hint(const dm_net_hint_t *hint)
+{
+    n.hint = *hint;
+}
+
+bool dm_net_get_hint(dm_net_hint_t *hint)
+{
+    wifi_ap_record_t ap;
+    if (!n.wifi_up || esp_wifi_sta_get_ap_info(&ap) != ESP_OK || ap.primary == 0) {
+        return false;
+    }
+    hint->valid = true;
+    hint->channel = ap.primary;
+    memcpy(hint->bssid, ap.bssid, sizeof(hint->bssid));
+    return true;
 }
 
 void dm_net_kick(void)

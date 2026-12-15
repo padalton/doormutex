@@ -180,7 +180,7 @@ static void print_settings(void)
                                       : "not configured (use ESP Web Tools / Improv)");
     out(buf);
     if (s.sc.on_status) {
-        char st[384];
+        char st[512];
         s.sc.on_status(st, sizeof(st));
         out(st);
     }
@@ -207,8 +207,11 @@ static void handle_line(const char *line)
             "  lamps ryg|all|off    test: these lamps at full power for 5 min\n"
             "  lamps auto           end the test\n"
             "  eink                 test picture on the sign (again: inverted)\n"
+            "  ota [VERSION|URL]    update the firmware (nothing: the latest release)\n"
+            "  nap [SECONDS]        sleep now as in away mode, 20 s if not said\n"
             "  factory-reset        forget settings and Wi-Fi\n"
-            "keys: mqtt_url mqtt_user mqtt_pass profile base_topic discovery_prefix ntp brightness\n");
+            "keys: mqtt_url mqtt_user mqtt_pass profile base_topic discovery_prefix ntp brightness\n"
+            "      away_poll (s between two looks while away; 0 = stay connected)\n");
         return;
     case DM_CMD_SHOW:
         print_settings();
@@ -261,6 +264,23 @@ static void handle_line(const char *line)
             out("test picture sent – `show` says how the panel took it\n");
         }
         return;
+    case DM_CMD_OTA:
+        if (s.sc.on_ota) {
+            s.sc.on_ota(cmd.value);
+            out("update requested – `show` says how it goes\n");
+        }
+        return;
+    case DM_CMD_NAP: {
+        int seconds = dm_nap_parse(cmd.key);
+        const char *why = seconds < 0 ? "nap: 5 to 3600 seconds" : s.sc.on_nap ? s.sc.on_nap(seconds) : "not available";
+        if (why != NULL) {
+            out(why);
+            out("\n");
+        } else {
+            out("going to sleep – the console is gone until the light wakes up\n");
+        }
+        return;
+    }
     case DM_CMD_UNKNOWN:
         out("unknown command – try `help`\n");
         return;

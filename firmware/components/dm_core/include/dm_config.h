@@ -27,6 +27,7 @@ typedef struct {
     char discovery_prefix[33]; // Home Assistant discovery prefix
     char ntp[64];              // time server (for the `until` check)
     uint8_t brightness;        // 1…100 % until the light sensor takes over
+    uint16_t away_poll_s;      // away mode: asleep this long between two looks; 0 = stay connected
 } dm_config_t;
 
 void dm_config_defaults(dm_config_t *c);
@@ -59,6 +60,8 @@ typedef enum {
     DM_CMD_IDENTIFY,
     DM_CMD_LAMPS, // lamps ryg|off|auto – key holds the argument
     DM_CMD_EINK,  // a test picture on the sign
+    DM_CMD_OTA,   // ota [latest|VERSION|URL] – value holds the argument
+    DM_CMD_NAP,   // nap [SECONDS] – sleep now as in away mode; key holds the argument
     DM_CMD_UNKNOWN,
 } dm_cmd_kind_t;
 
@@ -76,6 +79,15 @@ void dm_console_parse(const char *line, dm_cmd_t *cmd);
 #define DM_LAMPS_AUTO (-1)
 #define DM_LAMPS_INVALID (-2)
 int dm_lamps_parse(const char *arg);
+
+// Away mode's interval between two looks: 0 (off) or this range, in seconds.
+#define DM_AWAY_POLL_MIN 30
+#define DM_AWAY_POLL_MAX 3600
+
+// dm_nap_parse reads the argument of `nap`: seconds asleep (5…3600), the
+// default without one, or -1 for anything else.
+#define DM_NAP_DEFAULT_S 20
+int dm_nap_parse(const char *arg);
 
 #ifdef __cplusplus
 }

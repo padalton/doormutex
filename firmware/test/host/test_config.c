@@ -21,6 +21,21 @@ void test_config(void)
     CHECK_INT(c.brightness, 100);
     CHECK_INT(dm_config_set(&c, "brightness", "0"), DM_CONFIG_INVALID);
     CHECK_INT(dm_config_set(&c, "brightness", "50%"), DM_CONFIG_INVALID);
+    // Away mode: two minutes between looks unless told otherwise; 0 switches it off.
+    CHECK_INT(c.away_poll_s, 120);
+    CHECK_INT(dm_config_set(&c, "away_poll", "600"), DM_CONFIG_OK);
+    CHECK_INT(c.away_poll_s, 600);
+    CHECK_INT(dm_config_set(&c, "away_poll", "0"), DM_CONFIG_OK);
+    CHECK_INT(c.away_poll_s, 0);
+    CHECK_INT(dm_config_set(&c, "away_poll", "29"), DM_CONFIG_INVALID);
+    CHECK_INT(dm_config_set(&c, "away_poll", "3601"), DM_CONFIG_INVALID);
+    CHECK_INT(dm_config_set(&c, "away_poll", "2 min"), DM_CONFIG_INVALID);
+    CHECK_INT(c.away_poll_s, 0);
+    char poll[8];
+    CHECK_INT(dm_config_get(&c, "away_poll", true, poll, sizeof(poll)), DM_CONFIG_OK);
+    CHECK_STR(poll, "0");
+    CHECK_INT(dm_config_set(&c, "away_poll", ""), DM_CONFIG_OK);
+    CHECK_INT(c.away_poll_s, 120);
     CHECK_INT(dm_config_set(&c, "colour", "red"), DM_CONFIG_UNKNOWN_KEY);
 
     // Empty resets to the default.
@@ -79,6 +94,22 @@ void test_config(void)
     CHECK_INT(cmd.kind, DM_CMD_IDENTIFY);
     dm_console_parse("eink\r\n", &cmd);
     CHECK_INT(cmd.kind, DM_CMD_EINK);
+    dm_console_parse("ota", &cmd);
+    CHECK_INT(cmd.kind, DM_CMD_OTA);
+    CHECK_STR(cmd.value, "");
+    dm_console_parse("ota  0.5.0\r\n", &cmd);
+    CHECK_INT(cmd.kind, DM_CMD_OTA);
+    CHECK_STR(cmd.value, "0.5.0");
+    dm_console_parse("ota https://example.org/doormutex-firmware-pcb-v1.bin", &cmd);
+    CHECK_STR(cmd.value, "https://example.org/doormutex-firmware-pcb-v1.bin");
+    dm_console_parse("nap", &cmd);
+    CHECK_INT(cmd.kind, DM_CMD_NAP);
+    CHECK_INT(dm_nap_parse(cmd.key), DM_NAP_DEFAULT_S);
+    dm_console_parse("nap 90", &cmd);
+    CHECK_INT(dm_nap_parse(cmd.key), 90);
+    CHECK_INT(dm_nap_parse("4"), -1);
+    CHECK_INT(dm_nap_parse("3601"), -1);
+    CHECK_INT(dm_nap_parse("soon"), -1);
     dm_console_parse("reboot", &cmd);
     CHECK_INT(cmd.kind, DM_CMD_UNKNOWN);
 }
