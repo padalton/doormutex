@@ -23,7 +23,7 @@ osc() {
 
 # Manifold always produces closed meshes; --hardwarnings turns every
 # warning (e.g. a non-manifold result or an unknown variable) into an error.
-for part in front back foot side_plate visor diffuser fit_test; do
+for part in front back foot side_plate visor diffuser eink_washer fit_test; do
   echo "STL  $part"
   osc --backend Manifold --hardwarnings -q -D "part=\"$part\"" -o "$out/doormutex-$part.stl" doormutex.scad
 done
@@ -37,7 +37,7 @@ for b in pcb breadboard; do
   dir=$out
   if [ "$b" != "$this" ]; then dir=$out/overhangs-$b; mkdir -p "$dir"; fi
   set --
-  for part in front back foot side_plate visor diffuser fit_test; do
+  for part in front back foot side_plate visor diffuser eink_washer fit_test; do
     if [ "$b" != "$this" ]; then
       "$openscad" --backend Manifold --hardwarnings -q -D "build=\"$b\"" -D "part=\"$part\"" -o "$dir/doormutex-$part.stl" doormutex.scad
     fi

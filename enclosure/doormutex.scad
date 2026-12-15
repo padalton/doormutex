@@ -13,7 +13,7 @@
 
 /* [Part] */
 // What to render: an assembly view or one printable part
-part = "assembly"; // [assembly, exploded, front, back, foot, side_plate, visor, diffuser, fit_test]
+part = "assembly"; // [assembly, exploded, front, back, foot, side_plate, visor, diffuser, eink_washer, fit_test]
 // What goes inside: PCB v1 (hardware/) or the breadboard modules (v0)
 build = "pcb"; // [pcb, breadboard]
 
@@ -102,6 +102,13 @@ eink_bevel = 1.0;
 eink_hole_pitch = [28, 43];
 // Hole for M2 self-tapping screws
 eink_hole_d = 1.8;
+// What the screw holes leave of the front wall. The holes are no deeper
+// than standoff plus front wall minus this: 3.2 mm, of which the module's
+// board leaves a screw of length L (under a flat head) L - 1.6 mm to fill
+eink_hole_skin = 0.6;
+// Washer under each screw head for screws that are too long for the holes
+// (M2 x 6 countersunk: the first print's 2.9 mm holes were 1 mm short)
+eink_washer_t = 1.2;
 
 /* [Back cover and modules] */
 // Screws for the back cover: heat-set inserts (M3 x 4) or self-tapping M3
@@ -380,6 +387,11 @@ foot_t = pad_recess + magnet_skin + magnet_h + magnet_tol + (magnet_embed ? 0.6 
 
 cover_hole_d = cover_screw == "insert" ? 4.0 : m3_hole_d;
 cover_hole_len = cover_screw == "insert" ? 6.5 : 8;   // inserts e.g. M3 x 5.7 mm
+// Below the insert a narrower hole for the screw's tip and the plastic the
+// insert pushes ahead of itself: in the first print an M3 x 10 stood 3 mm
+// proud – 6.5 mm were 5 once the insert was in. Ends 2.8 mm before the
+// side plate's screw.
+cover_tip_len = 9;
 
 // ---------------------------------------------------------------- helpers
 
@@ -449,6 +461,13 @@ module eink_holes(d, h)
 
 module eink_standoffs() translate([0, front_wall - eps, 0]) eink_holes(4.5, eink_panel_t + 0.2);
 
+// Washer between the module's board and the screw head: 5 mm wide, its
+// hole lets an M2 screw through and seats a countersunk head.
+module eink_washer() difference() {
+  cylinder(d = 5, h = eink_washer_t, $fn = 48);
+  translate([0, 0, -eps]) cylinder(d = 2.3, h = eink_washer_t + 2 * eps, $fn = 32);
+}
+
 module eink_window() {
   a = eink_active + [2, 2] * eink_margin;
   c = [eink_active_offset[0], eink_z + eink_plug_dir * eink_active_offset[1]];
@@ -497,6 +516,8 @@ module rib_holes() {
   // back cover screws, along y
   for (sx = [-1, 1], z = rib_z)
     translate([sx * rib_x, back_in - cover_hole_len, z]) along_y() cylinder(d = cover_hole_d, h = cover_hole_len + 1);
+  for (sx = [-1, 1], z = rib_z)
+    translate([sx * rib_x, back_in - cover_tip_len, z]) along_y() cylinder(d = min(cover_hole_d, 3.2), h = cover_tip_len);
   // foot screws from below, along z (teardrop: horizontal when printed)
   for (sx = [-1, 1]) translate([sx * rib_x, FSY, -1]) linear_extrude(wall + rib) teardrop2d(m3_hole_d);
   // side plate screws, along x, through both side walls
@@ -552,7 +573,7 @@ module front() {
     }
     lens_cuts();
     eink_window();
-    translate([0, 0.9, 0]) eink_holes(eink_hole_d, front_wall + eink_panel_t + 1);
+    translate([0, eink_hole_skin, 0]) eink_holes(eink_hole_d, front_wall + eink_panel_t + 1);
     usb_cut();
     rib_holes();
     if (pcb) { pcb_boss_holes(); als_hole(); info_pin_hole(wall + 2); } else als_window();
@@ -931,4 +952,5 @@ else if (part == "foot") translate([0, depth, foot_t]) rotate([180, 0, 0]) foot_
 else if (part == "side_plate") rotate([0, 0, 90]) translate([0, H, foot_t]) rotate([180, 0, 0]) side_plate_local();
 else if (part == "visor") rotate([-90, 0, 0]) visor_local();                    // ring on the bed, hood up
 else if (part == "diffuser") diffuser_body();                                   // smooth side on the bed
+else if (part == "eink_washer") eink_washer();                                  // flat
 else if (part == "fit_test") fit_test();                                        // lens seat on the bed
