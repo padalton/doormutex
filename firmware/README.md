@@ -102,7 +102,7 @@ Kept free: 4, 5, 8, 9, 15 (strapping; 8 is the DevKit's RGB LED, 9 the BOOT butt
 
 ## Setup
 
-1. **Flash and Wi-Fi in the browser:** ESP Web Tools flashes over USB (Chrome/Edge) and hands over the Wi-Fi credentials via Improv. *Next step: a manifest and a flasher page on the project homepage.* Until then, `idf.py flash` and Improv from [ESP Web Tools' test page](https://web.esphome.io/) work.
+1. **Flash and Wi-Fi in the browser:** ESP Web Tools flashes over USB (Chrome/Edge) and hands over the Wi-Fi credentials via Improv. The flasher page for doormutex.org is written ([doormutex-site#15](https://github.com/padalton/doormutex-site/pull/15)) and goes online with the first release that carries firmware images; it has not flashed a board yet. Until then, `idf.py flash` or `esptool` and Improv from [ESP Web Tools' test page](https://web.esphome.io/) work.
 2. **MQTT and profile on the console** – the same USB port, any serial terminal (`idf.py monitor`, `picocom /dev/ttyACM0`):
 
    ```
@@ -261,7 +261,7 @@ The light must be awake to hear the command: in away mode it sleeps – plug in 
 | Battery-empty shutdown | 🔨 written, host-tested logic and picture – not run on a board yet |
 | Away mode / deep sleep | 🔨 written, host-tested decision, builds – not run on a board yet |
 | Info button | ⏳ TODO – today it only wakes the light: from the sleep of an empty cell, and in away mode for a look at once; `show` on the console prints its state |
-| ESP Web Tools manifest + flasher page | ⏳ TODO |
+| ESP Web Tools manifest + flasher page | 🔨 written for doormutex.org ([doormutex-site#15](https://github.com/padalton/doormutex-site/pull/15)): the page builds and the dialog opens; no board flashed with it yet. Online with the first release that carries firmware images |
 | PCB v1: pins, MAX17055 driver, LED supply from SYS and the rest | 🔨 in `sdkconfig.defaults.pcb` and the code, built in CI – to be tried on the board; [the list](../hardware/README.md#before-the-firmware-runs-on-it) says what is left |
 
 ### Known issues
