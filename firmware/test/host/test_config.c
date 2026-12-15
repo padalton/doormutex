@@ -77,6 +77,8 @@ void test_config(void)
     CHECK_INT(cmd.kind, DM_CMD_FACTORY_RESET);
     dm_console_parse("identify", &cmd);
     CHECK_INT(cmd.kind, DM_CMD_IDENTIFY);
+    dm_console_parse("eink\r\n", &cmd);
+    CHECK_INT(cmd.kind, DM_CMD_EINK);
     dm_console_parse("reboot", &cmd);
     CHECK_INT(cmd.kind, DM_CMD_UNKNOWN);
 }

@@ -106,6 +106,7 @@ Kept free: 4, 5, 8, 9, 15 (strapping; 8 is the DevKit's RGB LED, 9 the BOOT butt
    | `identify` | lamps cycle red → yellow → green |
    | `lamps ryg`, `lamps all`, `lamps off` | test: the chosen lamps at full brightness with their per-lamp levels (no dimming or compensation) for five minutes – to balance the colours and to measure the LED currents |
    | `lamps auto` | end the test, back to the hub's pattern |
+   | `eink` | test: a picture on the sign that needs no hub – a border along the panel's edge, an arrow pointing up, a block in the bottom left corner. Again: its negative. `show` then says how the panel took it (`ok (refresh … ms)` or what went wrong) |
    | `restart`, `factory-reset` | the latter forgets settings and Wi-Fi |
 
    Settings live in NVS (namespace `doormutex`), Wi-Fi in the Wi-Fi driver's own NVS area.
@@ -183,7 +184,7 @@ The [ESPHome variant](#esphome-mains-power) has the same built in: `reboot_timeo
 
 LED brightness: duty = brightness² (perceived brightness), scaled down by (3.0 V − V<sub>f</sub>) / (V<sub>cell</sub> − V<sub>f</sub>) above 3.0 V, so the light stays even as the cell drains (needs the fuel gauge).
 
-**Ambient light:** with a VEML7700 the brightness setting applies to a normally lit room (about 200 lx); the light dims to a quarter of it in the dark and gets up to twice as bright in sunlight (capped at 100 %), on a logarithmic curve like the eye. Without the sensor the setting applies as is. The value goes to Home Assistant as *Illuminance*.
+**Ambient light:** with a VEML7700 the brightness setting applies to a normally lit room (about 200 lx); the light dims to a quarter of it in the dark (`menuconfig → doormutex → Light sensor`; PCB v1: to 60 %) and gets up to twice as bright in sunlight (capped at 100 %), on a logarithmic curve like the eye. Without the sensor the setting applies as is. The value goes to Home Assistant as *Illuminance*.
 
 **Per-lamp level:** `menuconfig → doormutex → LEDs → Red/Yellow/Green level` evens out LEDs of different efficiency (default 100 %; the breadboard's LEDs want 74 / 100 / 53 %, see [wiring, step 3](../docs/wiring.md#step-3-leds-with-series-resistors)).
 

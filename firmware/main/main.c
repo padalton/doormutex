@@ -5,6 +5,7 @@
 // blinks yellow by itself when it can't trust the hub any more.
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
@@ -430,7 +431,7 @@ static void run(bool net_started)
             raw *= CONFIG_DM_AMBIENT_FACTOR_PCT / 100.0f; // what a pinhole in front of the sensor keeps out
             // Smooth out a passing shadow; the eye adapts slowly as well.
             lux = lux < 0.0f ? raw : lux + 0.2f * (raw - lux);
-            float b = dm_brightness_for_lux(cfg.brightness / 100.0f, lux);
+            float b = dm_brightness_for_lux(cfg.brightness / 100.0f, lux, CONFIG_DM_BRIGHTNESS_DARK_PCT / 100.0f);
             if (fabsf(b - brightness) >= 0.01f) {
                 ESP_LOGD(TAG, "%.1f lx → brightness %.0f %%", (double)lux, (double)(b * 100.0f));
                 brightness = b;
@@ -460,6 +461,38 @@ static void run(bool net_started)
 static void identify(void)
 {
     dm_lights_identify();
+}
+
+// eink_test draws a picture that needs no hub – a panel and its cable can
+// be checked before the light has Wi-Fi: a border along the panel's edge
+// (every side there?), an arrow pointing up and a block in the bottom left
+// corner (upright, not mirrored?). Every second call is the negative, so
+// each pixel has been both colours – and the panel never skips the picture
+// as the one it already shows.
+static bool eink_test(void)
+{
+    static uint8_t frame[DM_EINK_BYTES];
+    static bool negative;
+    memset(frame, 0xFF, sizeof(frame));
+    for (int y = 0; y < DM_EINK_HEIGHT; y++) {
+        for (int x = 0; x < DM_EINK_WIDTH; x++) {
+            bool border = x < 4 || y < 4 || x >= DM_EINK_WIDTH - 4 || y >= DM_EINK_HEIGHT - 4;
+            // Head: 60 rows down from the tip at (100, 30), 80 wide at its base.
+            bool head = y >= 30 && y < 90 && abs(x - 100) <= (y - 30) * 2 / 3;
+            bool shaft = y >= 90 && y < 150 && abs(x - 100) <= 10;
+            bool block = x >= 14 && x < 54 && y >= 150 && y < 176;
+            if (border || head || shaft || block) {
+                frame[y * (DM_EINK_WIDTH / 8) + x / 8] &= (uint8_t) ~(0x80 >> (x % 8));
+            }
+        }
+    }
+    if (negative) {
+        for (size_t i = 0; i < sizeof(frame); i++) {
+            frame[i] = (uint8_t)~frame[i];
+        }
+    }
+    negative = !negative;
+    return dm_eink_show(frame, sizeof(frame)) == ESP_OK;
 }
 
 void app_main(void)
@@ -583,7 +616,7 @@ void app_main(void)
 #endif
 
     ESP_ERROR_CHECK(dm_net_init());
-    const dm_serial_cfg_t sc = {.device_id = dev.id, .firmware = dev.firmware, .on_identify = identify, .on_lamps = dm_lights_test, .on_status = status};
+    const dm_serial_cfg_t sc = {.device_id = dev.id, .firmware = dev.firmware, .on_identify = identify, .on_lamps = dm_lights_test, .on_eink = eink_test, .on_status = status};
     ESP_ERROR_CHECK(dm_serial_start(&cfg, &sc));
 
     bool net_started = false;

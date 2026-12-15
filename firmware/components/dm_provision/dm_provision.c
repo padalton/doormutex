@@ -206,6 +206,7 @@ static void handle_line(const char *line)
             "  identify             cycle the lamps\n"
             "  lamps ryg|all|off    test: these lamps at full power for 5 min\n"
             "  lamps auto           end the test\n"
+            "  eink                 test picture on the sign (again: inverted)\n"
             "  factory-reset        forget settings and Wi-Fi\n"
             "keys: mqtt_url mqtt_user mqtt_pass profile base_topic discovery_prefix ntp brightness\n");
         return;
@@ -253,6 +254,13 @@ static void handle_line(const char *line)
         }
         return;
     }
+    case DM_CMD_EINK:
+        if (s.sc.on_eink == NULL || !s.sc.on_eink()) {
+            out("no e-ink panel configured\n");
+        } else {
+            out("test picture sent – `show` says how the panel took it\n");
+        }
+        return;
     case DM_CMD_UNKNOWN:
         out("unknown command – try `help`\n");
         return;

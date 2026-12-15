@@ -58,6 +58,7 @@ typedef enum {
     DM_CMD_FACTORY_RESET,
     DM_CMD_IDENTIFY,
     DM_CMD_LAMPS, // lamps ryg|off|auto – key holds the argument
+    DM_CMD_EINK,  // a test picture on the sign
     DM_CMD_UNKNOWN,
 } dm_cmd_kind_t;
 
