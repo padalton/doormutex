@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: CERN-OHL-S-2.0
 #
 # Renders every printable part to STL (in print orientation) and the
-# assembly views to PNG. Any OpenSCAD warning fails the run.
+# assembly views to PNG. Any OpenSCAD warning fails the run, and so do an
+# overhang nobody has looked at and parts that overlap.
 #
 #   enclosure/render.sh [output dir]      (default: enclosure/build)
 #   OPENSCAD=/path/to/openscad enclosure/render.sh
@@ -22,9 +23,28 @@ osc() {
 
 # Manifold always produces closed meshes; --hardwarnings turns every
 # warning (e.g. a non-manifold result or an unknown variable) into an error.
-for part in front back foot side_plate visor diffuser fit_test; do
+for part in front back foot side_plate visor diffuser eink_washer fit_test; do
   echo "STL  $part"
   osc --backend Manifold --hardwarnings -q -D "part=\"$part\"" -o "$out/doormutex-$part.stl" doormutex.scad
+done
+
+# Overhangs, for both builds: every region a part prints over air has to be
+# listed in overhangs.txt with the reason why it prints (see overhangs.py).
+# The other build's parts are rendered for the check only.
+this=${build:-pcb} # the model's default build
+for b in pcb breadboard; do
+  echo "CHK  overhangs ($b)"
+  dir=$out
+  if [ "$b" != "$this" ]; then dir=$out/overhangs-$b; mkdir -p "$dir"; fi
+  set --
+  for part in front back foot side_plate visor diffuser eink_washer fit_test; do
+    if [ "$b" != "$this" ]; then
+      "$openscad" --backend Manifold --hardwarnings -q -D "build=\"$b\"" -D "part=\"$part\"" -o "$dir/doormutex-$part.stl" doormutex.scad
+    fi
+    set -- "$@" "$dir/doormutex-$part.stl"
+  done
+  python3 overhangs.py "$b" "$@"
+  if [ "$b" != "$this" ]; then rm -r "$dir"; fi
 done
 
 # Fit check, for both builds: what goes inside (the PCB build takes every
