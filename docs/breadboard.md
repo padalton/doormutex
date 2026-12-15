@@ -141,7 +141,7 @@ The Pololu regulator and the holders come from an external warehouse, listed as 
 | [Disc magnets Ø 15 × 3 mm, N52, nickel-plated](https://www.amazon.de/dp/B008YGBM86) – the size the enclosure's pockets take | 20 | 15.38 |
 | [Disc magnets Ø 12 × 3 mm, N45](https://www.amazon.de/dp/B00PEAINV4) – bought first, too weak for the enclosure | 20 | 13.01 |
 | [Heat-set inserts ruthex M3 × 5.7](https://www.amazon.de/dp/B08BCRZZS3) | 100 | 9.06 |
-| [Screw box M2/M2.5/M3, countersunk hex socket](https://www.amazon.de/dp/B0DQTTBCB5) – M3 × 8 and × 10; M2 and M2.5 start at 6 mm, which still fits the standoffs | 874 | 7.86 |
+| [Screw box M2/M2.5/M3, countersunk hex socket](https://www.amazon.de/dp/B0DQTTBCB5) – M3 × 8 and × 10; M2 and M2.5 start at 6 mm: the M2.5 fit their standoffs, the M2 × 6 are too long for the e-ink module's and need [the printed washers](../enclosure/README.md#to-buy) | 874 | 7.86 |
 | [Self-adhesive silicone sheet 1 mm, 3 × 20 × 20 cm](https://www.amazon.de/dp/B0F59PF6JK) | 3 | 8.05 |
 | [Velcro straps 12 mm](https://www.amazon.de/dp/B077BCT9M1) | 30 | 7.04 |
 

@@ -5,7 +5,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 # Enclosure v0
 
-A parametric miniature traffic light in OpenSCAD, in two builds: for [PCB v1](#pcb-build) (the default) and for the **breadboard build** – ready-made modules from the [parts list](../docs/breadboard.md). Everything prints without supports on a Prusa MK3S (PETG, 0.4 mm nozzle). The pictures show the PCB build; the parts' notes, the shopping list and the assembly below describe the breadboard build, and what differs for the PCB is in the next section.
+A parametric miniature traffic light in OpenSCAD, in two builds: for [PCB v1](#pcb-build) (the default) and for the **breadboard build** – ready-made modules from the [parts list](../docs/breadboard.md). Everything prints without supports on a Prusa MK3S (PETG, 0.4 mm nozzle). The renderings show the PCB build; the parts' notes, the shopping list and the assembly below describe the breadboard build, and what differs for the PCB is in the next section.
 
 <p>
 <img src="images/assembly.png" alt="Assembly from the front" width="240">
@@ -13,7 +13,15 @@ A parametric miniature traffic light in OpenSCAD, in two builds: for [PCB v1](#p
 <img src="images/assembly-back.png" alt="Assembly from behind" width="240">
 </p>
 
-**Status: v0.** The PCB build has been printed once: lenses, visors and the e-paper module fit, the display window lines up; the board itself has not been in it yet. The breadboard build has not been printed: its modules are in the model as measured on the parts or as their makers' drawings give them (see [below](#measured-and-still-to-verify)), and the back cover's layout follows from that – print it and try the modules on it before wiring anything.
+<p>
+<img src="images/light-desk.jpg" alt="The first printed light lying on a desk, seen from the front: black shell, three lenses with concentric rings, the green one lit, the e-ink sign in its window showing Herein until Wednesday 08:00" width="240">
+<img src="images/pcb-v1-in-shell.jpg" alt="The shell from behind with the back cover off: PCB v1 screwed in as the back wall of the chambers, an 18650 cell in its holder, the USB-C socket at the bottom edge between two heat-set inserts" width="240">
+<img src="../docs/images/light-stairwell-side.jpg" alt="The light on a white steel stair railing, seen from the side: the visors over the three lamps, the side plate with its magnets against the railing post" width="240">
+</p>
+
+*The first light, 2026-12-15: the first print with the first board in it, and where it hangs – on the stair railing, held by the side plate's magnets.*
+
+**Status: v0.** The PCB build has been printed once and holds the first light: lenses, visors, the e-paper module and the board fit, the display window lines up. What the assembly showed is in the model but has not been printed again: [the e-ink screws' holes](#to-buy), the cover screws' holes, and [how the board goes in](#assembly). The light sensor gets too little light through its pinhole – [see below](#measured-and-still-to-verify). The breadboard build has not been printed: its modules are in the model as measured on the parts or as their makers' drawings give them (see [below](#measured-and-still-to-verify)), and the back cover's layout follows from that – print it and try the modules on it before wiring anything.
 
 ## PCB build
 
@@ -37,6 +45,7 @@ A parametric miniature traffic light in OpenSCAD, in two builds: for [PCB v1](#p
 | `diffuser` | 3 | transparent PETG | smooth side | 1.2 mm lens with concentric rings inside |
 | `foot` | 1 | PETG or PLA, dark grey/black | shell side | 2 magnets, USB-C slot, groove for a cable tie |
 | `side_plate` | 0–1 | PETG or PLA, dark grey/black | shell side | 4 magnets for a steel railing; `side_plate = "right"`, `"left"` or `"none"` |
+| `eink_washer` | 0–4 | any | flat | 1.2 mm washer under the head of an e-ink screw that is too long for its hole – see [To buy](#to-buy) |
 | `fit_test` | 1 | the shell material | lens seat | test piece for the fits – print it first, see [Fit test](#fit-test) |
 
 `part="assembly"`, `"exploded"` and `"collisions"` are views and a check, not printable.
@@ -47,9 +56,9 @@ A parametric miniature traffic light in OpenSCAD, in two builds: for [PCB v1](#p
 |---|---|---|
 | Neodymium disc magnets **Ø 15 × 3 mm, N52** | 2 (foot) + 4 (side plate) | other sizes: change `magnet_d` / `magnet_h`; the side plate has its own diameter (`side_magnet_d`, see [Door frame](#door-frame)). Ø 12 × 3 mm N45 discs, the first choice, felt too weak |
 | Heat-set inserts M3, short (e.g. M3 × 5.7 mm, 4.0 mm hole) | 4 | or `cover_screw = "self_tap"` and plain M3 screws |
-| M3 × 8 countersunk | 4 | back cover |
+| M3 × 6 or × 8 countersunk | 4 | back cover. The cover takes 1.8 mm of the screw. In the first print the holes ended at the inserts (6.5 mm, about 5 once an insert is in): M3 × 6 fit, M3 × 10 stood 3 mm proud. The holes now go on to 9 mm |
 | M3 × 10 countersunk | 2 + 2 | foot, side plate (cut their own thread in the ribs) |
-| M2 × 5 | 4 | e-ink module |
+| M2 × 4, or M2 × 6 countersunk with the four printed washers | 4 | e-ink module. The holes are 3.2 mm deep – there is only the front wall behind the standoffs – and the module's board takes 1.6 mm of the screw: a longer screw stands on the bottom of its hole and the module rattles. In the first print (holes 2.9 mm deep) M2 × 6 countersunk were 1 mm too long; with the washers they hold |
 | M2.5 × 5 | 6–8 | charger, fuel gauge, light sensor |
 | Rubber or silicone sheet, 0.5–1 mm | ~45 × 45 mm + 40 × 190 mm | anti-slip pad for the contact faces |
 | Velcro strap, 10–12 mm | ~25 cm | holds the cell holder |
@@ -96,7 +105,7 @@ Everything except the lenses can be printed in PLA as well:
 ## Assembly
 
 1. Push the three LEDs into the cones from behind until the flange sits on the cone; bend the leads.
-2. Screw the e-ink module onto its standoffs behind the window (M2).
+2. Screw the e-ink module onto its standoffs behind the window (M2 – [the length matters](#to-buy)). The module must not move when the screws are tight.
 3. Insert the lenses from the front (rings inwards), put two dowels into each visor, press the visors on. In the first print the dowels alone hold the visors well. The dowel holes go through the front wall: a dowel can be pushed out again from inside, and glue or a small screw from inside can be tried instead.
 4. Melt the inserts into the four corner ribs.
 5. Mount the modules on the back cover:
@@ -104,8 +113,14 @@ Everything except the lenses can be printed in PLA as well:
    - charger with its DC jack and USB-C socket pointing up, fuel gauge, light sensor (on the bracket, sensor facing up to the window in the top wall);
    - buck-boost on a foam pad in the marked frame, info button in its frame;
    - cell holder with a velcro strap through the four slots.
-6. Wire everything, close the cover with four M3 × 8.
+6. Wire everything, close the cover with four M3 × 6 or × 8.
 7. Glue the rubber pads into the recesses of the foot and side plate, screw them on (M3 × 10).
+
+**PCB build:** steps 1 and 5 fall away and there is nothing to wire – the LEDs and everything else are on the board. After the e-ink module (plug its cable in first) and the lenses:
+
+- Plug the e-paper cable into the board's socket J2.
+- **Put the board in with its USB-C end first, at an angle, and lower the antenna end last – never the other way round.** The USB-C socket reaches past the board's bottom edge and has to slide down to the bottom wall; the room to tilt the board is at the top, where 5 mm are spare above the antenna. Thread it in slowly: the e-paper cable folds behind the module, and nothing may press on the antenna.
+- Four M2.5 screws into the bosses, the two nylon ones at the top next to the antenna; then the back cover.
 
 <p><img src="images/exploded-breadboard.png" alt="Exploded view of the breadboard build: the back cover with its posts, standoffs and the cell holder's cradle, the shell, lenses, visors and the foot" width="240"></p>
 
@@ -175,7 +190,8 @@ Still open:
 
 - **The breadboard build's back cover has not been printed.** The model first had the DevKit's buttons, its USB-C socket and the charger's holes in the wrong places and no antenna past the board's edge; the cover has been laid out again from the values above. Check on a print: the DevKit under its lips, the two upper posts on the module's shield can, the pin holes over BOOT and RESET, the charger on its four standoffs.
 - The cell holder is 20.5 mm deep and leaves about 3 mm behind the yellow and red LEDs: bend their leads flat right behind the LED.
-- In the PCB build the e-paper module's lower edge is 0.1 mm above the bottom wall. It fits in the first print; the module's 3 mm holes leave it some play on M2 screws.
+- In the PCB build the e-paper module's lower edge is 0.1 mm above the bottom wall. It fits in the first print; the module's 3 mm holes leave it some play on M2 screws until they are tight. The deeper screw holes (3.2 mm) and the washers have not been printed yet.
+- **The light sensor's pinhole lets too little light through:** in the enclosure the sensor reads about 1 lx where it read 30 lx open on the bench, and with a torch on the hole the lamps still were not bright. The firmware now takes a factor of 25 for it and dims to 60 % at most ([`sdkconfig.defaults.pcb`](../firmware/sdkconfig.defaults.pcb)); a wider hole or a piece of light guide in it is still to try.
 - Adafruit 5580 / 4162: hole positions (Adafruit's usual 0.1″ from the edges is assumed).
 - Whether the light sensor gives useful values through the top window (it sees the ceiling light, not the hallway).
 - Antenna: the DevKit's antenna ends about 9 mm above the sign, behind the green chamber, and the charger starts 1.5 mm above its tip; with the side plate on a steel rail, check RSSI.
