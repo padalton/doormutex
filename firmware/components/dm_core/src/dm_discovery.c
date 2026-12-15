@@ -44,7 +44,14 @@ size_t dm_telemetry_json(const dm_telemetry_t *t, char *out, size_t cap)
     } else {
         cJSON_AddNullToObject(root, "voltage");
     }
+    if (t->has_current) {
+        // mA, rounded to the nearest; negative while the cell feeds the light
+        cJSON_AddNumberToObject(root, "current", (double)(int)(t->current_ma + (t->current_ma < 0 ? -0.5f : 0.5f)));
+    } else {
+        cJSON_AddNullToObject(root, "current");
+    }
     cJSON_AddBoolToObject(root, "charging", t->charging);
+    cJSON_AddBoolToObject(root, "charger_fault", t->charger_fault);
     cJSON_AddBoolToObject(root, "usb", t->usb);
     if (t->rssi != 0) {
         cJSON_AddNumberToObject(root, "rssi", t->rssi);
@@ -169,9 +176,22 @@ size_t dm_discovery(const dm_device_t *dev, char *topic, size_t topic_cap, char 
     cJSON_AddStringToObject(e, "entity_category", "diagnostic");
     cJSON_AddStringToObject(e, "value_template", "{{ value_json.voltage }}");
 
+    // Only a gauge with a sense resistor (PCB) knows it; "unknown" otherwise.
+    e = entity(c, dev, base, "sensor", "battery_current", "Battery current");
+    cJSON_AddStringToObject(e, "device_class", "current");
+    cJSON_AddStringToObject(e, "state_class", "measurement");
+    cJSON_AddStringToObject(e, "unit_of_measurement", "mA");
+    cJSON_AddStringToObject(e, "entity_category", "diagnostic");
+    cJSON_AddStringToObject(e, "value_template", "{{ value_json.current }}");
+
     e = entity(c, dev, base, "binary_sensor", "charging", "Charging");
     cJSON_AddStringToObject(e, "device_class", "battery_charging");
     cJSON_AddStringToObject(e, "value_template", "{{ 'ON' if value_json.charging else 'OFF' }}");
+
+    e = entity(c, dev, base, "binary_sensor", "charger_fault", "Charger fault");
+    cJSON_AddStringToObject(e, "device_class", "problem");
+    cJSON_AddStringToObject(e, "entity_category", "diagnostic");
+    cJSON_AddStringToObject(e, "value_template", "{{ 'ON' if value_json.charger_fault else 'OFF' }}");
 
     e = entity(c, dev, base, "binary_sensor", "usb_power", "USB power");
     cJSON_AddStringToObject(e, "device_class", "plug");

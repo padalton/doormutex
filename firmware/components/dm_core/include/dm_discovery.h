@@ -54,7 +54,10 @@ typedef struct {
 typedef struct {
     float battery_pct;   // < 0 = unknown (no fuel gauge)
     int battery_mv;      // <= 0 = unknown
+    bool has_current;    // the fuel gauge measures the cell's current
+    float current_ma;    // positive into the cell, valid if has_current
     bool charging;
+    bool charger_fault;  // the charger gave up on a safety timer
     bool usb;            // external power present
     int rssi;            // dBm, 0 = unknown
     bool has_lux;        // a light sensor answered

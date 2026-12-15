@@ -25,6 +25,7 @@ add_executable(dm_tests
     test_battery.c
     test_config.c
     test_discovery.c
+    test_gauge.c
     test_improv.c
     test_pattern.c
     test_state.c
@@ -32,6 +33,7 @@ add_executable(dm_tests
     ${CORE}/src/dm_battery.c
     ${CORE}/src/dm_config.c
     ${CORE}/src/dm_discovery.c
+    ${CORE}/src/dm_gauge.c
     ${CORE}/src/dm_improv.c
     ${CORE}/src/dm_pattern.c
     ${CORE}/src/dm_state.c

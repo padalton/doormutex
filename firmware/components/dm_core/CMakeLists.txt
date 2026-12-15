@@ -5,6 +5,7 @@ idf_component_register(
         "src/dm_battery.c"
         "src/dm_config.c"
         "src/dm_discovery.c"
+        "src/dm_gauge.c"
         "src/dm_improv.c"
         "src/dm_pattern.c"
         "src/dm_state.c"

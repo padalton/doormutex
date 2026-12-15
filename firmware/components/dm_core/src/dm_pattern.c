@@ -70,13 +70,19 @@ uint32_t dm_led_duty(float brightness, int supply_mv, int vf_mv, int ref_mv, uin
     return d == 0 ? 1 : d;
 }
 
-float dm_brightness_for_lux(float setting, float lux)
+float dm_brightness_for_lux(float setting, float lux, float dark_share)
 {
     if (lux < 0.0f) {
         return setting;
     }
-    // 0.25 in the dark, 1 at 200 lx, about 1.6 at 10 000 lx, at most 2.
-    float f = 0.25f + 0.75f * log10f(1.0f + lux) / log10f(201.0f);
+    if (dark_share < 0.0f) {
+        dark_share = 0.0f;
+    } else if (dark_share > 1.0f) {
+        dark_share = 1.0f;
+    }
+    // dark_share in the dark, 1 at 200 lx, more above (with a quarter in
+    // the dark about 1.6 at 10 000 lx), at most 2.
+    float f = dark_share + (1.0f - dark_share) * log10f(1.0f + lux) / log10f(201.0f);
     if (f > 2.0f) {
         f = 2.0f;
     }

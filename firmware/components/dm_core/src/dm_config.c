@@ -164,6 +164,8 @@ void dm_console_parse(const char *line, dm_cmd_t *cmd)
         cmd->kind = DM_CMD_FACTORY_RESET;
     } else if (strcmp(buf, "identify") == 0) {
         cmd->kind = DM_CMD_IDENTIFY;
+    } else if (strcmp(buf, "eink") == 0) {
+        cmd->kind = DM_CMD_EINK;
     } else if (strcmp(buf, "lamps") == 0) {
         cmd->kind = DM_CMD_LAMPS;
         snprintf(cmd->key, sizeof(cmd->key), "%s", rest != NULL ? rest : "");

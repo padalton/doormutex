@@ -27,7 +27,7 @@ void test_discovery(void)
     CHECK_STR(t.online, "doormutex/device/doormutex-a1b2c3/online");
     CHECK_STR(t.cmd, "doormutex/device/doormutex-a1b2c3/cmd");
 
-    char topic[128], payload[4096];
+    char topic[128], payload[5120];
     size_t n = dm_discovery(&dev, topic, sizeof(topic), payload, sizeof(payload));
     CHECK(n > 0);
     CHECK_STR(topic, "homeassistant/device/doormutex_a1b2c3/config");
@@ -51,18 +51,23 @@ void test_discovery(void)
     const cJSON *identify = cJSON_GetObjectItemCaseSensitive(c, "identify");
     CHECK_STR(str(identify, "command_topic"), t.cmd);
     CHECK_STR(str(identify, "payload_press"), "identify");
+    const cJSON *current = cJSON_GetObjectItemCaseSensitive(c, "battery_current");
+    CHECK_STR(str(current, "default_entity_id"), "sensor.doormutex_teen_room_battery_current");
+    CHECK_STR(str(current, "unit_of_measurement"), "mA");
+    const cJSON *chg_fault = cJSON_GetObjectItemCaseSensitive(c, "charger_fault");
+    CHECK_STR(str(chg_fault, "device_class"), "problem");
     cJSON_Delete(root);
 
-    // main.c publishes it from a 4096-byte buffer – with room for a longer
+    // main.c publishes it from a 5120-byte buffer – with room for a longer
     // profile name and a few more entities.
-    CHECK(n < 3600);
+    CHECK(n < 4600);
     // Too small a buffer fails cleanly.
     CHECK_INT(dm_discovery(&dev, topic, sizeof(topic), payload, 64), 0);
 
     // Telemetry: unknown values become null.
     dm_telemetry_t tel = {.battery_pct = 87.46f, .battery_mv = 3912, .charging = true, .usb = true, .rssi = -61,
                           .light = "red", .fault = "none", .uptime_s = 42, .firmware = "0.1.0"};
-    char doc[640];
+    char doc[704];
     CHECK(dm_telemetry_json(&tel, doc, sizeof(doc)) > 0);
     root = cJSON_Parse(doc);
     CHECK(cJSON_GetObjectItemCaseSensitive(root, "battery")->valuedouble > 87.49 &&
@@ -72,6 +77,22 @@ void test_discovery(void)
     CHECK_INT(cJSON_GetObjectItemCaseSensitive(root, "rssi")->valueint, -61);
     CHECK_STR(str(root, "light"), "red");
     CHECK(cJSON_IsNull(cJSON_GetObjectItemCaseSensitive(root, "lux")));
+    CHECK(cJSON_IsNull(cJSON_GetObjectItemCaseSensitive(root, "current"))); // no sense resistor
+    CHECK(cJSON_IsFalse(cJSON_GetObjectItemCaseSensitive(root, "charger_fault")));
+    cJSON_Delete(root);
+
+    tel.has_current = true;
+    tel.current_ma = -9.6f;
+    tel.charger_fault = true;
+    CHECK(dm_telemetry_json(&tel, doc, sizeof(doc)) > 0);
+    root = cJSON_Parse(doc);
+    CHECK_INT(cJSON_GetObjectItemCaseSensitive(root, "current")->valueint, -10);
+    CHECK(cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(root, "charger_fault")));
+    cJSON_Delete(root);
+    tel.current_ma = 987.4f;
+    CHECK(dm_telemetry_json(&tel, doc, sizeof(doc)) > 0);
+    root = cJSON_Parse(doc);
+    CHECK_INT(cJSON_GetObjectItemCaseSensitive(root, "current")->valueint, 987);
     cJSON_Delete(root);
 
     tel.has_lux = true;
@@ -98,12 +119,12 @@ void test_discovery(void)
     cJSON_Delete(root);
 
     // After a watchdog restart: the outage it saw. Every field at its widest
-    // still fits the main loop's 640-byte buffer.
+    // still fits the main loop's 704-byte buffer.
     const dm_outage_t outage = {.down_s = 4294967295u, .restarts = 4294967295u, .wifi = true, .ip = false,
                                 .mqtt = false, .wifi_reason = -2147483647, .sock_errno = -2147483647,
                                 .mqtt_error = "ESP_ERR_ESP_TLS_CANNOT_RESOLVE_HOSTNAME"};
-    dm_telemetry_t wide = {.battery_pct = 100.0f, .battery_mv = 4200, .charging = true, .usb = true, .rssi = -100,
-                           .has_lux = true, .lux = 120000.0f, .light = "red_yellow_alternate",
+    dm_telemetry_t wide = {.battery_pct = 100.0f, .battery_mv = 4200, .has_current = true, .current_ma = -2560.0f,
+                           .charging = true, .usb = true, .rssi = -100, .has_lux = true, .lux = 120000.0f, .light = "red_yellow_alternate",
                            .fault = "unknown_light", .uptime_s = 4294967295u, .firmware = "0.10.10-dev+g0123456789",
                            .reset = "net_watchdog", .outage = &outage, .profile = "a-profile-name-of-31-characters",
                            .eink_battery = 100};

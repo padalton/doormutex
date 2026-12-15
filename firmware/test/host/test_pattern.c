@@ -72,19 +72,27 @@ void test_pattern(void)
     // Brightness from ambient light: the setting at room light, a quarter
     // in the dark, more in sunlight, never above full.
 #define NEAR(a, b) ((a) > (b) - 0.01f && (a) < (b) + 0.01f)
-    CHECK(NEAR(dm_brightness_for_lux(0.4f, -1.0f), 0.4f));
-    CHECK(NEAR(dm_brightness_for_lux(0.4f, 0.0f), 0.1f));
-    CHECK(NEAR(dm_brightness_for_lux(0.4f, 200.0f), 0.4f));
-    CHECK(dm_brightness_for_lux(0.4f, 10.0f) > 0.1f && dm_brightness_for_lux(0.4f, 10.0f) < 0.4f);
-    CHECK(dm_brightness_for_lux(0.4f, 10000.0f) > 0.6f);
-    CHECK(NEAR(dm_brightness_for_lux(0.9f, 100000.0f), 1.0f));
-    CHECK(NEAR(dm_brightness_for_lux(0.4f, 1e9f), 0.8f)); // factor capped at 2
+    CHECK(NEAR(dm_brightness_for_lux(0.4f, -1.0f, 0.25f), 0.4f));
+    CHECK(NEAR(dm_brightness_for_lux(0.4f, 0.0f, 0.25f), 0.1f));
+    CHECK(NEAR(dm_brightness_for_lux(0.4f, 200.0f, 0.25f), 0.4f));
+    CHECK(dm_brightness_for_lux(0.4f, 10.0f, 0.25f) > 0.1f && dm_brightness_for_lux(0.4f, 10.0f, 0.25f) < 0.4f);
+    CHECK(dm_brightness_for_lux(0.4f, 10000.0f, 0.25f) > 0.6f);
+    CHECK(NEAR(dm_brightness_for_lux(0.9f, 100000.0f, 0.25f), 1.0f));
+    CHECK(NEAR(dm_brightness_for_lux(0.4f, 1e9f, 0.25f), 0.8f)); // factor capped at 2
     // Monotonic.
     float last = 0.0f;
     for (float lux = 0.0f; lux < 50000.0f; lux = lux * 1.5f + 0.1f) {
-        float b = dm_brightness_for_lux(0.4f, lux);
+        float b = dm_brightness_for_lux(0.4f, lux, 0.25f);
         CHECK(b >= last);
         last = b;
     }
+    // A higher floor for lamps that are too dim at a quarter: 60 % in the
+    // dark, still the setting at room light, never above full.
+    CHECK(NEAR(dm_brightness_for_lux(1.0f, 0.0f, 0.6f), 0.6f));
+    CHECK(NEAR(dm_brightness_for_lux(1.0f, 200.0f, 0.6f), 1.0f));
+    CHECK(NEAR(dm_brightness_for_lux(1.0f, 50000.0f, 0.6f), 1.0f));
+    CHECK(dm_brightness_for_lux(1.0f, 10.0f, 0.6f) > 0.6f && dm_brightness_for_lux(1.0f, 10.0f, 0.6f) < 1.0f);
+    CHECK(NEAR(dm_brightness_for_lux(0.5f, 0.0f, 0.6f), 0.3f));
+    CHECK(NEAR(dm_brightness_for_lux(0.4f, 0.0f, 7.0f), 0.4f)); // share capped at 1
 #undef NEAR
 }

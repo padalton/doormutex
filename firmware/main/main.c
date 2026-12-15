@@ -5,24 +5,30 @@
 // blinks yellow by itself when it can't trust the hub any more.
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
+#include "dm_battery.h"
 #include "dm_config.h"
 #include "dm_discovery.h"
 #include "dm_eink.h"
+#include "dm_gauge.h"
 #include "dm_lights.h"
 #include "dm_net.h"
 #include "dm_pattern.h"
 #include "dm_provision.h"
 #include "dm_state.h"
 #include "dm_telemetry.h"
+#include "driver/gpio.h"
+#include "driver/usb_serial_jtag.h"
 #include "esp_app_desc.h"
 #include "esp_attr.h"
 #include "esp_log.h"
 #include "esp_mac.h"
 #include "esp_ota_ops.h"
 #include "esp_pm.h"
+#include "esp_sleep.h"
 #include "esp_system.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -59,6 +65,11 @@ typedef struct {
     dm_outage_t outage;
 } watchdog_note_t;
 static RTC_NOINIT_ATTR watchdog_note_t note;
+
+// Survives deep sleep: the light switched itself off for an empty cell and
+// the sign shows the empty battery already.
+#define EMPTY_MAGIC 0x646d656du // "dmem"
+static RTC_NOINIT_ATTR uint32_t empty_note;
 
 static const char *reset_reason = "unknown";
 static const dm_outage_t *last_outage; // set after a watchdog restart
@@ -191,10 +202,16 @@ static void status(char *out, size_t cap)
     if (live.lux >= 0.0f) {
         snprintf(lux, sizeof(lux), "%.1f lx", (double)live.lux);
     }
-    char bat[32] = "no gauge";
-    if (pw.gauge) {
+    char bat[48] = "no gauge";
+    if (pw.gauge && pw.has_current) {
+        snprintf(bat, sizeof(bat), "%.0f %% (%d mV, %+.0f mA)", (double)pw.soc_pct, pw.cell_mv, (double)pw.current_ma);
+    } else if (pw.gauge) {
         snprintf(bat, sizeof(bat), "%.0f %% (%d mV)", (double)pw.soc_pct, pw.cell_mv);
     }
+    const char *info = "";
+#if CONFIG_DM_GPIO_INFO >= 0
+    info = gpio_get_level(CONFIG_DM_GPIO_INFO) == 0 ? "info       pressed\n" : "info       released\n";
+#endif
     char restart[160];
     snprintf(restart, sizeof(restart), "%s", reset_reason);
     if (last_outage) {
@@ -205,9 +222,10 @@ static void status(char *out, size_t cap)
                  o->mqtt_error[0] ? o->mqtt_error : "no MQTT error");
     }
     snprintf(out, cap,
-             "light      %s\nambient    %s -> brightness %.0f %%\nbattery    %s%s%s\neink       %s\nrestart    %s\n",
+             "light      %s\nambient    %s -> brightness %.0f %%\nbattery    %s%s%s%s\neink       %s\n%srestart    %s\n",
              dm_light_name(dm_lights_current()), lux, (double)(live.brightness * 100.0f), bat, pw.usb ? ", USB" : "",
-             pw.charging ? ", charging" : "", dm_eink_status(), restart);
+             pw.charging ? ", charging" : "", pw.charger_fault ? ", charger fault (CHG flashes)" : "",
+             dm_eink_status(), info, restart);
 }
 
 // ---- main loop
@@ -217,7 +235,10 @@ static void publish_telemetry(const char *light, const char *fault, const dm_pow
     dm_telemetry_t t = {
         .battery_pct = pw->gauge ? pw->soc_pct : -1.0f,
         .battery_mv = pw->gauge ? pw->cell_mv : 0,
+        .has_current = pw->gauge && pw->has_current,
+        .current_ma = pw->current_ma,
         .charging = pw->charging,
+        .charger_fault = pw->charger_fault,
         .usb = pw->usb,
         .rssi = dm_net_rssi(),
         .has_lux = lux >= 0.0f,
@@ -231,7 +252,7 @@ static void publish_telemetry(const char *light, const char *fault, const dm_pow
         .profile = dev.profile,
         .eink_battery = dm_eink_battery(),
     };
-    char doc[640];
+    char doc[704];
     size_t n = dm_telemetry_json(&t, doc, sizeof(doc));
     if (n > 0) {
         dm_net_publish(topics.telemetry, doc, n, true);
@@ -240,7 +261,7 @@ static void publish_telemetry(const char *light, const char *fault, const dm_pow
 
 static void publish_discovery(void)
 {
-    static char payload[4096]; // ~3.4 kB today; test_discovery checks it fits
+    static char payload[5120]; // ~3.9 kB today; test_discovery checks it fits
     char topic[128];
     size_t n = dm_discovery(&dev, topic, sizeof(topic), payload, sizeof(payload));
     if (n == 0) {
@@ -273,6 +294,50 @@ static void watchdog_restart(int64_t down_ms)
     esp_restart();
 }
 
+// external_power: the cell is not all the light runs on. The charger's
+// PGOOD says so on the PCB. Without that pin nobody knows where the power
+// comes from, and a computer on the chip's own USB port (the DevKit's, or
+// while flashing) feeds it past the charger: never switch off then – deep
+// sleep would take the console away with it.
+static bool external_power(const dm_power_t *pw)
+{
+    return pw->usb || CONFIG_DM_GPIO_PGOOD < 0 || usb_serial_jtag_is_connected();
+}
+
+// sleep_for_empty switches the light off until there is power again: the
+// sign keeps the empty battery (draw: it is not on the sign yet), the chip
+// sleeps and looks again now and then – at once when the fuel gauge sees
+// the cell rise under a charger, or on the INFO button.
+static void sleep_for_empty(const dm_power_t *pw, bool draw)
+{
+    ESP_LOGW(TAG, "cell at %d mV, empty – off until it is charged", pw->cell_mv);
+    dm_lights_show(DM_LIGHT_OFF);
+    if (draw) {
+        static uint8_t frame[DM_EINK_BYTES];
+        dm_battery_empty_frame(frame);
+        esp_err_t err = dm_eink_show_final(frame, 15000);
+        if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
+            ESP_LOGW(TAG, "the sign did not take the empty battery");
+        }
+    }
+    empty_note = EMPTY_MAGIC;
+    uint64_t pins = 0;
+    // Deep sleep wakes on LP GPIOs (0–7) only; both pins have a pull-up on the board.
+#if CONFIG_DM_GPIO_INFO >= 0 && CONFIG_DM_GPIO_INFO <= 7
+    pins |= 1ULL << CONFIG_DM_GPIO_INFO;
+#endif
+#if CONFIG_DM_GPIO_GAUGE_ALERT >= 0 && CONFIG_DM_GPIO_GAUGE_ALERT <= 7
+    if (dm_power_alert_above(CONFIG_DM_CELL_EMPTY_MV + DM_CELL_RECOVER_MV)) {
+        pins |= 1ULL << CONFIG_DM_GPIO_GAUGE_ALERT;
+    }
+#endif
+    if (pins) {
+        esp_sleep_enable_ext1_wakeup_io(pins, ESP_EXT1_WAKEUP_ANY_LOW);
+    }
+    esp_sleep_enable_timer_wakeup((uint64_t)CONFIG_DM_EMPTY_RECHECK_S * 1000000ULL);
+    esp_deep_sleep_start();
+}
+
 static void run(bool net_started)
 {
     const dm_failsafe_cfg_t fs = {
@@ -293,6 +358,7 @@ static void run(bool net_started)
     dm_fault_t last_fault = DM_FAULT_BOOTING;
     dm_power_t last_power = {0};
     int last_eink_battery = -1;
+    dm_cell_empty_t empty = {0};
     float lux = -1.0f; // smoothed ambient light, < 0 = no sensor (yet)
     float brightness = cfg.brightness / 100.0f;
     static dm_state_t st;
@@ -347,15 +413,25 @@ static void run(bool net_started)
 
         dm_power_t pw;
         dm_power_read(&pw);
-        if (pw.gauge) {
-            dm_lights_set_supply_mv(pw.cell_mv);
+        int supply_mv = dm_led_supply_mv(pw.usb, CONFIG_DM_LED_USB_MV, pw.gauge, pw.cell_mv);
+        if (supply_mv > 0) {
+            dm_lights_set_supply_mv(supply_mv);
+        }
+        // Ten seconds below the limit, by the gauge's average where it has one.
+        if (dm_cell_empty(&empty, pw.gauge, external_power(&pw), pw.cell_avg_mv, CONFIG_DM_CELL_EMPTY_MV, 10)) {
+            if (link.connected) {
+                publish_telemetry("off", "battery_empty", &pw, lux);
+            }
+            dm_net_stop();
+            sleep_for_empty(&pw, true);
         }
         dm_eink_set_battery(pw.gauge ? (int)(pw.soc_pct + 0.5f) : -1, pw.charging);
         float raw;
         if (dm_ambient_lux(&raw)) {
+            raw *= CONFIG_DM_AMBIENT_FACTOR_PCT / 100.0f; // what a pinhole in front of the sensor keeps out
             // Smooth out a passing shadow; the eye adapts slowly as well.
             lux = lux < 0.0f ? raw : lux + 0.2f * (raw - lux);
-            float b = dm_brightness_for_lux(cfg.brightness / 100.0f, lux);
+            float b = dm_brightness_for_lux(cfg.brightness / 100.0f, lux, CONFIG_DM_BRIGHTNESS_DARK_PCT / 100.0f);
             if (fabsf(b - brightness) >= 0.01f) {
                 ESP_LOGD(TAG, "%.1f lx → brightness %.0f %%", (double)lux, (double)(b * 100.0f));
                 brightness = b;
@@ -366,7 +442,7 @@ static void run(bool net_started)
         live.brightness = brightness;
         int eink_battery = dm_eink_battery();
         bool changed = fault != last_fault || pw.charging != last_power.charging || pw.usb != last_power.usb ||
-                       eink_battery != last_eink_battery;
+                       pw.charger_fault != last_power.charger_fault || eink_battery != last_eink_battery;
         if (announce) {
             publish_discovery();
         }
@@ -378,13 +454,45 @@ static void run(bool net_started)
         last_power = pw;
         last_eink_battery = eink_battery;
         // TODO(firmware): away mode (deep sleep + polling while the PC is
-        // locked), battery-empty screen and cut-off.
+        // locked).
     }
 }
 
 static void identify(void)
 {
     dm_lights_identify();
+}
+
+// eink_test draws a picture that needs no hub – a panel and its cable can
+// be checked before the light has Wi-Fi: a border along the panel's edge
+// (every side there?), an arrow pointing up and a block in the bottom left
+// corner (upright, not mirrored?). Every second call is the negative, so
+// each pixel has been both colours – and the panel never skips the picture
+// as the one it already shows.
+static bool eink_test(void)
+{
+    static uint8_t frame[DM_EINK_BYTES];
+    static bool negative;
+    memset(frame, 0xFF, sizeof(frame));
+    for (int y = 0; y < DM_EINK_HEIGHT; y++) {
+        for (int x = 0; x < DM_EINK_WIDTH; x++) {
+            bool border = x < 4 || y < 4 || x >= DM_EINK_WIDTH - 4 || y >= DM_EINK_HEIGHT - 4;
+            // Head: 60 rows down from the tip at (100, 30), 80 wide at its base.
+            bool head = y >= 30 && y < 90 && abs(x - 100) <= (y - 30) * 2 / 3;
+            bool shaft = y >= 90 && y < 150 && abs(x - 100) <= 10;
+            bool block = x >= 14 && x < 54 && y >= 150 && y < 176;
+            if (border || head || shaft || block) {
+                frame[y * (DM_EINK_WIDTH / 8) + x / 8] &= (uint8_t) ~(0x80 >> (x % 8));
+            }
+        }
+    }
+    if (negative) {
+        for (size_t i = 0; i < sizeof(frame); i++) {
+            frame[i] = (uint8_t)~frame[i];
+        }
+    }
+    negative = !negative;
+    return dm_eink_show(frame, sizeof(frame)) == ESP_OK;
 }
 
 void app_main(void)
@@ -444,7 +552,24 @@ void app_main(void)
         .gpio_scl = CONFIG_DM_GPIO_I2C_SCL,
         .gpio_chg = CONFIG_DM_GPIO_CHG,
         .gpio_pgood = CONFIG_DM_GPIO_PGOOD,
+        .gpio_alert = CONFIG_DM_GPIO_GAUGE_ALERT,
+#if CONFIG_DM_GAUGE_MAX17055
+        .gauge = DM_GAUGE_MAX17055,
+        .max17055 = {
+            .rsense_mohm = CONFIG_DM_GAUGE_RSENSE_MOHM,
+            .design_mah = CONFIG_DM_CELL_MAH,
+            .ichg_term_ma = CONFIG_DM_CHARGE_TERM_MA,
+            .vempty_mv = CONFIG_DM_CELL_EMPTY_MV > 0 ? CONFIG_DM_CELL_EMPTY_MV : 3300,
+            .model_id = CONFIG_DM_GAUGE_MODEL_ID,
+        },
+#else
+        .gauge = DM_GAUGE_MAX17048,
+#endif
     };
+#if CONFIG_DM_GPIO_INFO >= 0
+    const gpio_config_t info = {.pin_bit_mask = 1ULL << CONFIG_DM_GPIO_INFO, .mode = GPIO_MODE_INPUT, .pull_up_en = GPIO_PULLUP_ENABLE};
+    gpio_config(&info);
+#endif
     if (dm_power_init(&pc) != ESP_OK) {
         ESP_LOGW(TAG, "power monitoring unavailable");
     } else {
@@ -465,6 +590,22 @@ void app_main(void)
     };
     dm_eink_init(&ec);
 
+    // Before Wi-Fi comes up: near its end the cell cannot carry the start,
+    // the supply would drop out and the light restart in a loop that drains
+    // what is left. Better to stay asleep until someone charges it.
+    bool was_empty = rr == ESP_RST_DEEPSLEEP && empty_note == EMPTY_MAGIC;
+    empty_note = 0;
+    dm_power_t start;
+    dm_power_read(&start);
+    if (!dm_cell_may_start(was_empty, start.gauge, external_power(&start), start.cell_mv, CONFIG_DM_CELL_EMPTY_MV)) {
+        // A computer on the USB port shows only after a few of its frames: look twice.
+        vTaskDelay(pdMS_TO_TICKS(500));
+        dm_power_read(&start);
+        if (!dm_cell_may_start(was_empty, start.gauge, external_power(&start), start.cell_mv, CONFIG_DM_CELL_EMPTY_MV)) {
+            sleep_for_empty(&start, !was_empty);
+        }
+    }
+
 #if CONFIG_PM_ENABLE
     // Automatic light sleep whenever all tasks are idle; Wi-Fi modem sleep
     // keeps the connection, LEDC keeps the lamps lit.
@@ -475,7 +616,7 @@ void app_main(void)
 #endif
 
     ESP_ERROR_CHECK(dm_net_init());
-    const dm_serial_cfg_t sc = {.device_id = dev.id, .firmware = dev.firmware, .on_identify = identify, .on_lamps = dm_lights_test, .on_status = status};
+    const dm_serial_cfg_t sc = {.device_id = dev.id, .firmware = dev.firmware, .on_identify = identify, .on_lamps = dm_lights_test, .on_eink = eink_test, .on_status = status};
     ESP_ERROR_CHECK(dm_serial_start(&cfg, &sc));
 
     bool net_started = false;

@@ -48,9 +48,10 @@ uint8_t dm_pattern_at(const dm_pattern_t *p, uint32_t elapsed_ms, uint32_t *next
 
 // dm_brightness_for_lux scales the brightness setting (0..1, meant for a
 // normally lit room of about 200 lx) with the ambient light: dimmer at
-// night (down to a quarter), brighter in sunlight (up to twice, capped at
-// 1). Logarithmic, like the eye. lux < 0 = no sensor: the setting as is.
-float dm_brightness_for_lux(float setting, float lux);
+// night (down to dark_share of the setting, 0..1 – a quarter by default),
+// brighter in sunlight (up to twice, capped at 1). Logarithmic, like the
+// eye. lux < 0 = no sensor: the setting as is.
+float dm_brightness_for_lux(float setting, float lux, float dark_share);
 
 // dm_led_duty computes the PWM duty for one lamp.
 //

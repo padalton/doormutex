@@ -45,3 +45,4 @@ void test_improv(void);
 void test_config(void);
 void test_discovery(void);
 void test_battery(void);
+void test_gauge(void);

@@ -3,6 +3,7 @@
 // (MQTT broker, profile, brightness – see dm_config.h).
 #pragma once
 
+#include <stdbool.h>
 #include "dm_config.h"
 #include "esp_err.h"
 
@@ -21,6 +22,9 @@ typedef struct {
     void (*on_identify)(void);
     // on_lamps runs `lamps`: a DM_LAMP_* mask, or DM_LAMPS_AUTO; may be NULL.
     void (*on_lamps)(int mask);
+    // on_eink runs `eink`: a test picture on the sign; false if there is no
+    // panel to draw on. May be NULL.
+    bool (*on_eink)(void);
     // on_status writes live values (sensors, panel) for `show`; may be NULL.
     void (*on_status)(char *out, size_t cap);
 } dm_serial_cfg_t;
