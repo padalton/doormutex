@@ -102,7 +102,7 @@ If you measure current with the Nordic PPK2 (see [parts list](breadboard.md)), y
 | Freerouting 2.x + Java 25 | `paru -S freerouting`, `sudo pacman -S jdk25-openjdk` | the autorouter behind `hardware/tools/route_pcb.py`; other paths via `JAVA` and `FREEROUTING_JAR` |
 | easyeda2kicad | `pipx install easyeda2kicad` | imports a JLCPCB part (symbol, footprint, 3D model) by its LCSC number |
 
-Schematic, board and production files are generated: the scripts and their order are in [hardware/README.md](../hardware/README.md#pcb-v1). There is no KiBot and no CI job for the board.
+Schematic, board and production files are generated: the scripts and their order are in [hardware/README.md](../hardware/README.md#pcb-v1). There is no KiBot; of the board's scripts CI runs one, the check that the [bill of materials](../hardware/README.md#bill-of-materials) matches the design (`export_bom.py --check`, plain Python).
 
 ### Enclosure (OpenSCAD)
 

@@ -59,6 +59,12 @@ def c(ref, value, a, b, block, pkg=C0402, dnp=False):
 
 NC = None  # an unconnected pin gets a no-connect flag
 
+# Soldered at home, so not in JLCPCB's BOM and placement file. J2 is
+# through-hole. BT1, the cell holder, is surface-mount, but JLCPCB does not put
+# Keystone's 1042 through its reflow oven (240 °C, "not heat resistant"): on
+# the first order it was left off the boards at their request.
+HAND_SOLDERED = {"J2", "BT1"}
+
 # ---- USB-C, ESD
 B = "USB"
 # KiCad's own symbol and footprint for this socket: EasyEDA's footprint

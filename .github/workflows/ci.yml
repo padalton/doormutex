@@ -184,6 +184,14 @@ jobs:
             useradd -m b && cp -r /aur/doormutex-companion-bin /home/b/p && chown -R b /home/b/p &&
             cd /home/b/p && su b -c "makepkg --printsrcinfo" | diff -u .SRCINFO -'
 
+  pcb-bom:
+    name: PCB · bill of materials
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: bom.csv and the parts table match the design
+        run: python3 hardware/tools/export_bom.py --check
+
   enclosure:
     name: Enclosure · render
     runs-on: ubuntu-latest

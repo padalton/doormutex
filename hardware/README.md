@@ -22,6 +22,7 @@ The KiCad project for PCB v1 (milestone M1b, after the [breadboard prototype](..
 | [`tools/check_power.py`](tools/check_power.py) | the copper resistance of every power path, from the tracks and vias; fails above a limit per path (run by `route_pcb.py`) |
 | [`tools/export_scad.py`](tools/export_scad.py) | writes every part of the board as a box into [`enclosure/doormutex.scad`](../enclosure/doormutex.scad) for its collision check, and compares the enclosure's board parameters with `gen_pcb.py` |
 | [`tools/export_jlc.py`](tools/export_jlc.py) | `production/`: Gerber zip, BOM and CPL for JLCPCB (pad centres and bottom-side rotations the way JLCPCB counts them) |
+| [`tools/parts.py`](tools/parts.py), [`tools/export_bom.py`](tools/export_bom.py) | [`bom.csv`](bom.csv), the [bill of materials](#bill-of-materials): who makes each part and where its data sheet is, put together with the design. Checked in CI |
 | `doormutex.kicad_pro`, `doormutex.kicad_dru` | design rules (JLCPCB 4-layer, 0.127 mm), net classes (Power 0.5 mm, USB) |
 
 ```bash
@@ -29,6 +30,7 @@ python3 hardware/tools/gen_schematic.py      # needs kicad-cli (KiCad 9 or 10)
 python3 hardware/tools/gen_pcb.py            # replaces the board – placement lives in PLACE
 python3 hardware/tools/route_pcb.py          # Freerouting + DRC (0 errors) + power paths + no vias in pads
 python3 hardware/tools/export_scad.py        # the board's parts for the enclosure's collision check
+python3 hardware/tools/export_bom.py         # bom.csv and the parts table below – needs only Python
 python3 hardware/tools/export_jlc.py         # production/
 # a new JLCPCB part (from hardware/, so the 3D model's path is relative to the project):
 (cd hardware && easyeda2kicad --full --project-relative --output "$PWD/lib/doormutex" --lcsc_id C2845237)
@@ -56,6 +58,52 @@ USB-C ─► bq24074 (power path) ─► SYS ─┬─► TPS63802 ─► 3V3 �
 | Lamps | AO3400A (C20917), XINGLIGHT XL-2012 red/yellow/green (C7371909, C7371908, C965815) | from SYS, two LED places per lamp (the second not fitted). 150 Ω red/yellow, 100 Ω green: at full duty on USB (SYS up to 4.5 V) that is at most 17 mA of the 30 the red and yellow LEDs are rated for, and 19 of the green one's 20. The firmware evens out the falling cell voltage and the colours (LED reference and levels in menuconfig) |
 | Sensors, e-paper | VEML7700-TT (C1850416), right-angle JST PH socket S8B-PH-K-S (C157915) for the Waveshare module's cable | the **-TT** reel is the top-view one: the sensor looks away from the board. The -TR reel is the same part placed on its side |
 | Buttons | 2 × TS-1187A for RESET/BOOT (C318884), SKRTLAE010 side-actuated INFO at the bottom edge next to USB-C (C110293) | |
+
+### Bill of materials
+
+[`bom.csv`](bom.csv) lists every part of the board: reference, value, maker and the maker's part number, LCSC number, a data sheet, and who fits it – JLCPCB (76 placements of 42 part types), you (the cell holder BT1 and the e-paper socket J2), or nobody (the second LED and resistor of each lamp, the 32 kHz crystal with its two capacitors, the header J3). Its last lines are what a light needs besides the board: the e-paper module, its cable and the cell. Screws, magnets and the printed parts are in the [enclosure's list](../enclosure/README.md#to-buy).
+
+The file is written by [`tools/export_bom.py`](tools/export_bom.py) from the circuit in `design.py` and the makers' data in `parts.py`; CI fails if it no longer matches them, and `export_jlc.py` fails if the order's BOM and this one disagree on what JLCPCB assembles. The BOM that JLCPCB's order form takes (`production/doormutex-bom.csv`: comment, designator, footprint, LCSC number) holds the same parts without the hand-soldered ones.
+
+### What is open and what is bought
+
+**Open**, under the licences [named below](#licence): the circuit, the schematic and the board, the scripts that generate them, the enclosure, the [firmware](../firmware/README.md) and this documentation. All of it is in this repository in the form it is edited in – the netlist as Python, KiCad files, OpenSCAD, C.
+
+**Bought, and not open:** every part on the board, the e-paper module and the cell. Nothing in the design is a custom or programmed part with a secret in it; everything comes from distributors' catalogues, and each part's data sheet can be downloaded without an account or a non-disclosure agreement (checked on 2026-12-16). Inside the ESP32-C6 module, Espressif's ROM and the radio libraries of ESP-IDF that the firmware links (Wi-Fi, PHY, coexistence) come from Espressif as compiled code without source, under the Apache-2.0 licence like the rest of ESP-IDF.
+
+<!-- BEGIN PARTS – written by hardware/tools/export_bom.py, do not edit -->
+| Part | Maker | Maker's part number | On the board | Data sheet |
+|---|---|---|---|---|
+| Holder for one 18650 cell, surface mount | Keystone Electronics | `1042` | BT1 | [PDF](https://www.keyelco.com/userAssets/file/M65p27.pdf) |
+| LED red, 0805 | XINGLIGHT | `XL-2012SURC-FJ` | D1, D2 | [PDF](https://datasheet.lcsc.com/datasheet/pdf/192b0b5c0de65125b9f4e65a9ebfaf4e.pdf) |
+| LED yellow 590 nm, 0805 | XINGLIGHT | `XL-2012UYC-FJ` | D3, D4 | [PDF](https://datasheet.lcsc.com/datasheet/pdf/3a30e7e94569d323096555809f9da113.pdf) |
+| LED green 525 nm, 0805 | XINGLIGHT | `XL-2012UGC` | D5, D6 | [PDF](https://datasheet.lcsc.com/datasheet/pdf/c36224d885f0a08ab7b1e3461390327f.pdf) |
+| Resettable fuse (PTC), 2 A hold, 8 V, 1812 | Littelfuse | `1812L200THPR` | F1 | [PDF](https://datasheet.lcsc.com/datasheet/pdf/f489f06aaead3504c46a5f46e8004a19.pdf) |
+| USB-C socket, 16 pins, surface mount | HRO (Korean Hroparts Elec) | `TYPE-C-31-M-12` | J1 | [PDF](https://datasheet.lcsc.com/datasheet/pdf/9e56b777c022540fcce7c7f67825f55e.pdf) |
+| PH socket, 8 pins, 2 mm pitch, right angle, through hole | JST | `S8B-PH-K-S(LF)(SN)` | J2 | [PDF](https://www.jst-mfg.com/product/pdf/eng/ePH.pdf) |
+| Inductor 0.47 µH, 4.5 A, 26 mΩ, 0806 | Murata | `DFE201612E-R47M=P2` | L1 | [PDF](https://datasheet.lcsc.com/datasheet/pdf/b8f89bf2cd49b99b92d10b430994df40.pdf) |
+| P-MOSFET, 20 V, 3.6 A, SOT-23 | Diodes Incorporated | `DMP2035U-7` | Q1 | [PDF](https://www.diodes.com/assets/Datasheets/DMP2035U.pdf) |
+| Dual N-MOSFET, 20 V, 6 A, SOT-23-6 | FUXINSEMI | `FS8205A` | Q2 | [PDF](https://datasheet.lcsc.com/datasheet/pdf/5d5d336ed528176185784e3faf8fb551.pdf) |
+| N-MOSFET, 30 V, SOT-23 | Alpha & Omega Semiconductor | `AO3400A` | Q3–Q5 | [PDF](https://www.aosmd.com/sites/default/files/res/datasheets/AO3400A.pdf) |
+| Current sense resistor 20 mΩ, 1 %, 0.5 W, 0805 | TA-I Technology | `RLM10FTSMR020` | R9 | [PDF](https://datasheet.lcsc.com/datasheet/pdf/acff2518ed819dea7b577c5af8f9d88c.pdf) |
+| Tactile switch, 5.1 x 5.1 mm | XKB Connection | `TS-1187A-B-A-B` | SW1, SW2 | [PDF](https://datasheet.lcsc.com/datasheet/pdf/56c8799ae5193945a16a1ffbe378246a.pdf) |
+| Tactile switch, side actuated, 4.5 x 3.4 mm | Alps Alpine | `SKRTLAE010` | SW3 | [PDF](https://datasheet.lcsc.com/datasheet/pdf/776a4001117146b9aca9bcb4d41038c0.pdf) |
+| NTC thermistor 10 kΩ, 0603 | Murata | `NCP18XH103F03RB` | TH1 | [PDF](https://datasheet.lcsc.com/datasheet/pdf/d3311229bbd8423e9b8e18a78c95060b.pdf) |
+| Test point, wire loop, surface mount | Ronghe | `RH-5015` | TP1–TP7 | [PDF](https://datasheet.lcsc.com/datasheet/pdf/d63735b2adfdf4f090f7478bd4d64424.pdf) |
+| ESD protection for USB, SOT-23-6 | STMicroelectronics | `USBLC6-2SC6` | U1 | [PDF](https://www.st.com/resource/en/datasheet/usblc6-2.pdf) |
+| Li-ion charger with power path, 1.5 A, QFN-16 | Texas Instruments | `BQ24074RGTR` | U2 | [PDF](https://www.ti.com/lit/ds/symlink/bq24074.pdf) |
+| Li-ion cell protection IC, SOT-23-6 | PUOLOP | `DW01A` | U3 | [PDF](https://datasheet.lcsc.com/datasheet/pdf/0d2b2b5e8d1207bf276387cb4ff3a495.pdf) |
+| Fuel gauge, ModelGauge m5, I2C, TDFN-10 | Analog Devices (Maxim Integrated) | `MAX17055ETB+T` | U4 | [PDF](https://datasheet.lcsc.com/datasheet/pdf/0e1551708a36cdaa1d4d5b35a7160834.pdf) |
+| Voltage supervisor 3.0 V, open drain, SOT-23-5 | Texas Instruments | `TPS3840DL30DBVR` | U5 | [PDF](https://www.ti.com/lit/ds/symlink/tps3840.pdf) |
+| Buck-boost converter, 2 A, VSON-10 | Texas Instruments | `TPS63802DLAR` | U6 | [PDF](https://www.ti.com/lit/ds/symlink/tps63802.pdf) |
+| Wi-Fi 6 / Bluetooth LE / 802.15.4 module, ESP32-C6, 8 MB flash | Espressif Systems | `ESP32-C6-MINI-1-H8` | U7 | [PDF](https://documentation.espressif.com/esp32-c6-mini-1_mini-1u_datasheet_en.pdf) |
+| Ambient light sensor, I2C, top view | Vishay | `VEML7700-TT` | U8 | [PDF](https://www.vishay.com/docs/84286/veml7700.pdf) |
+| Chip capacitors | Samsung Electro-Mechanics | `CL05…, CL10…, CL21…` | C1–C18 | [PDF](https://datasheet.lcsc.com/datasheet/pdf/02336ea48ea44ca18c72517dd3cb7b47.pdf) |
+| Chip resistors | UNI-ROYAL (Uniroyal Electronics) | `0402WGF…, 1206W4F…` | R1–R8, R10–R33 | [PDF](https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf) |
+| E-paper module 1.54 inch, 200 x 200, black/white, SSD1681, with its 8-pin PH2.0 socket | Waveshare | 1.54inch e-Paper Module (V2) | – (on its cable in J2) | [maker's page](https://www.waveshare.com/wiki/1.54inch_e-Paper_Module_Manual) |
+<!-- END PARTS -->
+
+The module and its 8-pin cable are Waveshare's; the board only carries the socket. Any new 18650 cell from a known maker fits the holder – see [Battery & safety](../README.md#battery--safety).
 
 ### Layout
 
@@ -170,7 +218,9 @@ When the board is there: the holder is Keystone's 1042, whose contacts are the s
 
 Stock at JLCPCB on 2026-11-27: the 8 MB module 349 (ESP32-C6-MINI-1-H4, C6553337: 1163; -N4, C5736265: 5901 – 4 MB is enough for the firmware), the coil 493, the cell holder 225, the charger 1774, the supervisor 2089 – all 43 part types of the BOM as it was ordered (with the cell holder) are in their assembly library and in stock; JLCPCB assembles from two boards up (of the five it makes at least). 25 part types are *extended*, two more *preferred extended*, 16 *basic* – a matter of fees only: on the economic assembly JLCPCB charges a loading fee per extended part and none for basic ones, on *Standard* assembly (which two-sided needs) its price list of 2026-10-22 has a smaller one for basic parts as well. The quote on the order page is what counts.
 
-Everything in this directory and in `enclosure/` is licensed under the [CERN Open Hardware Licence v2 – Strongly Reciprocal](../LICENSES/CERN-OHL-S-2.0.txt).
+### Licence
+
+Everything in this directory and in `enclosure/` is licensed under the [CERN Open Hardware Licence v2 – Strongly Reciprocal](../LICENSES/CERN-OHL-S-2.0.txt); the firmware is under [Apache-2.0](../LICENSES/Apache-2.0.txt), texts and photos under [CC BY-SA 4.0](../LICENSES/CC-BY-SA-4.0.txt). The board carries where to find all of this: `doormutex.org` as text and QR code, the licence, its revision and the month of the order.
 
 ## Magnet mount
 

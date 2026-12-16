@@ -9,7 +9,9 @@
   doormutex-cpl.csv       Designator, Mid X, Mid Y, Layer, Rotation
 
 Parts that are not fitted (DNP) or soldered by hand (the e-paper socket, the
-cell holder) are left out of BOM and CPL.
+cell holder) are left out of BOM and CPL. The bill of materials for people –
+every part, with maker and data sheet – is hardware/bom.csv, written by
+export_bom.py; this script fails if the two disagree.
 
 JLCPCB's placement file follows EasyEDA's conventions, not KiCad's:
 
@@ -36,12 +38,12 @@ import pcbnew
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HW = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+import design  # noqa: E402
+import export_bom  # noqa: E402
+
 PCB = os.path.join(HW, "doormutex.kicad_pcb")
 OUT = os.path.join(HW, "production")
-# Soldered at home. J2 is through-hole. BT1, the cell holder, is surface-mount,
-# but JLCPCB does not put Keystone's 1042 through its reflow oven (240 °C, "not
-# heat resistant"): on the first order it was left off the boards at their request.
-HAND_SOLDERED = {"J2", "BT1"}
 # Footprints from KiCad's library: degrees to add so that 0° is the part as
 # EasyEDA draws it. Two-pad resistors and capacitors lie the same way in both.
 ROTATION = {
@@ -94,7 +96,7 @@ def bom_cpl():
     rows, groups = [], {}
     for fp in board.GetFootprints():
         ref = fp.GetReference()
-        if ref.startswith(("H", "G", "#")) or fp.IsDNP() or ref in HAND_SOLDERED:
+        if ref.startswith(("H", "G", "#")) or fp.IsDNP() or ref in design.HAND_SOLDERED:
             continue
         if fp.GetFPIDAsString().split(":")[-1].startswith("TestPoint_Pad"):
             continue  # a bare pad, no part
@@ -114,13 +116,19 @@ def bom_cpl():
         group["refs"].append(ref)
         if fp.GetValue() not in group["values"]:
             group["values"].append(fp.GetValue())
+    order = export_bom.order
     bom = os.path.join(OUT, "doormutex-bom.csv")
     with open(bom, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["Comment", "Designator", "Footprint", "LCSC"])
-        order = lambda r: (r.rstrip("0123456789"), int("0" + r.lstrip("ABCDEFGHIJKLMNOPQRSTUVWXYZ")))
         for lcsc, g in sorted(groups.items(), key=lambda kv: order(min(kv[1]["refs"], key=order))):
             w.writerow([" / ".join(g["values"]), ",".join(sorted(g["refs"], key=order)), g["footprint"], lcsc])
+    # The published bill of materials (hardware/bom.csv) comes from design.py,
+    # this one from the board: what JLCPCB assembles has to be the same in both.
+    published = {(lcsc, tuple(refs)) for refs, _, lcsc, how in export_bom.groups() if how == export_bom.JLCPCB}
+    ordered = {(lcsc, tuple(sorted(g["refs"], key=order))) for lcsc, g in groups.items()}
+    if published != ordered:
+        sys.exit(f"the board and design.py disagree on what JLCPCB assembles: {sorted(published ^ ordered)}")
     cpl = os.path.join(OUT, "doormutex-cpl.csv")
     with open(cpl, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)

@@ -1,0 +1,56 @@
+Designator,Qty,Value,Description,Manufacturer,Part number,LCSC,Fitted,Data sheet
+BT1,1,18650,"Holder for one 18650 cell, surface mount",Keystone Electronics,1042,C5249310,by hand,https://www.keyelco.com/userAssets/file/M65p27.pdf
+"C1,C8,C14",3,1u,"Capacitor 1 µF, 10 %, 25 V, X5R, 0402",Samsung Electro-Mechanics,CL05A105KA5NQNC,C52923,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/02336ea48ea44ca18c72517dd3cb7b47.pdf
+"C2,C3,C4",3,10u,"Capacitor 10 µF, 10 %, 10 V, X5R, 0603",Samsung Electro-Mechanics,CL10A106KP8NNNC,C19702,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/02336ea48ea44ca18c72517dd3cb7b47.pdf
+"C5,C6,C13,C17,C18",5,100n,"Capacitor 100 nF, 10 %, 16 V, X7R, 0402",Samsung Electro-Mechanics,CL05B104KO5NNNC,C1525,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/02336ea48ea44ca18c72517dd3cb7b47.pdf
+C7,1,470n,"Capacitor 470 nF, 10 %, 10 V, X5R, 0402",Samsung Electro-Mechanics,CL05A474KP5NNNC,C47339,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/02336ea48ea44ca18c72517dd3cb7b47.pdf
+"C9,C10,C11",3,22u,"Capacitor 22 µF, 20 %, 6.3 V, X5R, 0603",Samsung Electro-Mechanics,CL10A226MQ8NRNC,C59461,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/02336ea48ea44ca18c72517dd3cb7b47.pdf
+C12,1,47u,"Capacitor 47 µF, 20 %, 6.3 V, X5R, 0805",Samsung Electro-Mechanics,CL21A476MQYNNNE,C16780,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/02336ea48ea44ca18c72517dd3cb7b47.pdf
+"C15,C16",2,10p,"Capacitor 10 pF, 5 %, 50 V, C0G, 0402",Samsung Electro-Mechanics,CL05C100JB5NNNC,C32949,not fitted,https://datasheet.lcsc.com/datasheet/pdf/02336ea48ea44ca18c72517dd3cb7b47.pdf
+D1,1,LED R,"LED red, 0805",XINGLIGHT,XL-2012SURC-FJ,C7371909,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/192b0b5c0de65125b9f4e65a9ebfaf4e.pdf
+D2,1,LED R,"LED red, 0805",XINGLIGHT,XL-2012SURC-FJ,C7371909,not fitted,https://datasheet.lcsc.com/datasheet/pdf/192b0b5c0de65125b9f4e65a9ebfaf4e.pdf
+D3,1,LED Y,"LED yellow 590 nm, 0805",XINGLIGHT,XL-2012UYC-FJ,C7371908,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/3a30e7e94569d323096555809f9da113.pdf
+D4,1,LED Y,"LED yellow 590 nm, 0805",XINGLIGHT,XL-2012UYC-FJ,C7371908,not fitted,https://datasheet.lcsc.com/datasheet/pdf/3a30e7e94569d323096555809f9da113.pdf
+D5,1,LED G,"LED green 525 nm, 0805",XINGLIGHT,XL-2012UGC,C965815,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/c36224d885f0a08ab7b1e3461390327f.pdf
+D6,1,LED G,"LED green 525 nm, 0805",XINGLIGHT,XL-2012UGC,C965815,not fitted,https://datasheet.lcsc.com/datasheet/pdf/c36224d885f0a08ab7b1e3461390327f.pdf
+F1,1,PTC 2 A,"Resettable fuse (PTC), 2 A hold, 8 V, 1812",Littelfuse,1812L200THPR,C207074,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/f489f06aaead3504c46a5f46e8004a19.pdf
+J1,1,USB-C,"USB-C socket, 16 pins, surface mount",HRO (Korean Hroparts Elec),TYPE-C-31-M-12,C165948,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/9e56b777c022540fcce7c7f67825f55e.pdf
+J2,1,e-paper,"PH socket, 8 pins, 2 mm pitch, right angle, through hole",JST,S8B-PH-K-S(LF)(SN),C157915,by hand,https://www.jst-mfg.com/product/pdf/eng/ePH.pdf
+J3,1,measure,"Pin header, 2 pins, 2.54 mm – to measure the cell's current",,,,not fitted,
+L1,1,0.47u,"Inductor 0.47 µH, 4.5 A, 26 mΩ, 0806",Murata,DFE201612E-R47M=P2,C668312,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/b8f89bf2cd49b99b92d10b430994df40.pdf
+Q1,1,DMP2035U,"P-MOSFET, 20 V, 3.6 A, SOT-23",Diodes Incorporated,DMP2035U-7,C110499,JLCPCB,https://www.diodes.com/assets/Datasheets/DMP2035U.pdf
+Q2,1,FS8205A,"Dual N-MOSFET, 20 V, 6 A, SOT-23-6",FUXINSEMI,FS8205A,C908265,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/5d5d336ed528176185784e3faf8fb551.pdf
+"Q3,Q4,Q5",3,AO3400A,"N-MOSFET, 30 V, SOT-23",Alpha & Omega Semiconductor,AO3400A,C20917,JLCPCB,https://www.aosmd.com/sites/default/files/res/datasheets/AO3400A.pdf
+"R1,R2",2,5.1k,"Resistor 5.1 kΩ, 1 %, 62.5 mW, 0402",UNI-ROYAL (Uniroyal Electronics),0402WGF5101TCE,C25905,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf
+R3,1,887,"Resistor 887 Ω, 1 %, 62.5 mW, 0402",UNI-ROYAL (Uniroyal Electronics),0402WGF8870TCE,C474137,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf
+R4,1,1.1k,"Resistor 1.1 kΩ, 1 %, 62.5 mW, 0402",UNI-ROYAL (Uniroyal Electronics),0402WGF1101TCE,C25860,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf
+R5,1,0,"Resistor 0 Ω, 1 %, 250 mW, 1206",UNI-ROYAL (Uniroyal Electronics),1206W4F0000T5E,C17888,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf
+"R6,R10,R14,R15,R16,R17,R18",7,10k,"Resistor 10 kΩ, 1 %, 62.5 mW, 0402",UNI-ROYAL (Uniroyal Electronics),0402WGF1002TCE,C25744,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf
+"R7,R21,R25,R29,R31",5,100,"Resistor 100 Ω, 1 %, 62.5 mW, 0402",UNI-ROYAL (Uniroyal Electronics),0402WGF1000TCE,C25076,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf
+R8,1,1k,"Resistor 1 kΩ, 1 %, 62.5 mW, 0402",UNI-ROYAL (Uniroyal Electronics),0402WGF1001TCE,C11702,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf
+R9,1,20m,"Current sense resistor 20 mΩ, 1 %, 0.5 W, 0805",TA-I Technology,RLM10FTSMR020,C163095,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/acff2518ed819dea7b577c5af8f9d88c.pdf
+R11,1,1M,"Resistor 1 MΩ, 1 %, 62.5 mW, 0402",UNI-ROYAL (Uniroyal Electronics),0402WGF1004TCE,C26083,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf
+R12,1,511k,"Resistor 511 kΩ, 1 %, 62.5 mW, 0402",UNI-ROYAL (Uniroyal Electronics),0402WGF5113TCE,C64042,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf
+R13,1,91k,"Resistor 91 kΩ, 1 %, 62.5 mW, 0402",UNI-ROYAL (Uniroyal Electronics),0402WGF9102TCE,C4147,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf
+"R19,R20",2,4.7k,"Resistor 4.7 kΩ, 1 %, 62.5 mW, 0402",UNI-ROYAL (Uniroyal Electronics),0402WGF4701TCE,C25900,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf
+"R22,R26,R30",3,100k,"Resistor 100 kΩ, 1 %, 62.5 mW, 0402",UNI-ROYAL (Uniroyal Electronics),0402WGF1003TCE,C25741,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf
+"R23,R27",2,150,"Resistor 150 Ω, 1 %, 62.5 mW, 0402",UNI-ROYAL (Uniroyal Electronics),0402WGF1500TCE,C25082,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf
+"R24,R28",2,150,"Resistor 150 Ω, 1 %, 62.5 mW, 0402",UNI-ROYAL (Uniroyal Electronics),0402WGF1500TCE,C25082,not fitted,https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf
+R32,1,100,"Resistor 100 Ω, 1 %, 62.5 mW, 0402",UNI-ROYAL (Uniroyal Electronics),0402WGF1000TCE,C25076,not fitted,https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf
+R33,1,47k,"Resistor 47 kΩ, 1 %, 62.5 mW, 0402",UNI-ROYAL (Uniroyal Electronics),0402WGF4702TCE,C25792,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf
+"SW1,SW2",2,RESET / BOOT,"Tactile switch, 5.1 x 5.1 mm",XKB Connection,TS-1187A-B-A-B,C318884,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/56c8799ae5193945a16a1ffbe378246a.pdf
+SW3,1,INFO,"Tactile switch, side actuated, 4.5 x 3.4 mm",Alps Alpine,SKRTLAE010,C110293,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/776a4001117146b9aca9bcb4d41038c0.pdf
+TH1,1,10k NTC,"NTC thermistor 10 kΩ, 0603",Murata,NCP18XH103F03RB,C13564,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/d3311229bbd8423e9b8e18a78c95060b.pdf
+"TP1,TP2,TP3,TP4,TP5,TP6,TP7",7,VBUS / VBAT / SYS / 3V3 / GND / P_N / TXD0,"Test point, wire loop, surface mount",Ronghe,RH-5015,C5199798,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/d63735b2adfdf4f090f7478bd4d64424.pdf
+U1,1,USBLC6-2SC6,"ESD protection for USB, SOT-23-6",STMicroelectronics,USBLC6-2SC6,C7519,JLCPCB,https://www.st.com/resource/en/datasheet/usblc6-2.pdf
+U2,1,BQ24074,"Li-ion charger with power path, 1.5 A, QFN-16",Texas Instruments,BQ24074RGTR,C54313,JLCPCB,https://www.ti.com/lit/ds/symlink/bq24074.pdf
+U3,1,DW01A,"Li-ion cell protection IC, SOT-23-6",PUOLOP,DW01A,C351410,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/0d2b2b5e8d1207bf276387cb4ff3a495.pdf
+U4,1,MAX17055,"Fuel gauge, ModelGauge m5, I2C, TDFN-10",Analog Devices (Maxim Integrated),MAX17055ETB+T,C2976422,JLCPCB,https://datasheet.lcsc.com/datasheet/pdf/0e1551708a36cdaa1d4d5b35a7160834.pdf
+U5,1,TPS3840DL30,"Voltage supervisor 3.0 V, open drain, SOT-23-5",Texas Instruments,TPS3840DL30DBVR,C2862542,JLCPCB,https://www.ti.com/lit/ds/symlink/tps3840.pdf
+U6,1,TPS63802,"Buck-boost converter, 2 A, VSON-10",Texas Instruments,TPS63802DLAR,C2845237,JLCPCB,https://www.ti.com/lit/ds/symlink/tps63802.pdf
+U7,1,ESP32-C6-MINI-1-H8,"Wi-Fi 6 / Bluetooth LE / 802.15.4 module, ESP32-C6, 8 MB flash",Espressif Systems,ESP32-C6-MINI-1-H8,C42403058,JLCPCB,https://documentation.espressif.com/esp32-c6-mini-1_mini-1u_datasheet_en.pdf
+U8,1,VEML7700,"Ambient light sensor, I2C, top view",Vishay,VEML7700-TT,C1850416,JLCPCB,https://www.vishay.com/docs/84286/veml7700.pdf
+Y1,1,32.768k,"Crystal 32.768 kHz, 3.2 x 1.5 mm",,,,not fitted,
+,1,,"E-paper module 1.54 inch, 200 x 200, black/white, SSD1681, with its 8-pin PH2.0 socket",Waveshare,1.54inch e-Paper Module (V2),,not on the board,https://www.waveshare.com/wiki/1.54inch_e-Paper_Module_Manual
+,1,,"Cable PH2.0, 8 pins, a socket on both ends, wired 1:1, about 10 cm",,,,not on the board,
+,1,,"Lithium-ion cell 18650, new, from a known maker",,,,not on the board,
