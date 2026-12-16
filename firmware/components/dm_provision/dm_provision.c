@@ -104,25 +104,41 @@ static void out(const char *text)
     out_bytes(text, strlen(text));
 }
 
+// An Improv frame goes out behind a line feed: ESP Web Tools takes a frame
+// only at the start of a line, and what is on the wire before it may be half
+// a log line – while nobody reads the port, the driver's buffer fills with
+// log output and stops in the middle of one. Without the line feed the first
+// answer after a connect was lost, and the dialog showed a new device.
+// f[0] is left free by the callers for it.
+static void improv_out(uint8_t *f, size_t len)
+{
+    if (len == 0) {
+        return;
+    }
+    f[0] = '\n';
+    // In one piece where it fits the driver's buffer, so that no log line of
+    // another task lands inside the frame.
+    if (len + 1 > 240 || usb_serial_jtag_write_bytes(f, len + 1, pdMS_TO_TICKS(100)) <= 0) {
+        out_bytes(f, len + 1);
+    }
+}
+
 static void improv_state(dm_improv_state_t st)
 {
-    uint8_t f[16];
-    out_bytes(f, dm_improv_build_state(st, f, sizeof(f)));
+    uint8_t f[1 + 16];
+    improv_out(f, dm_improv_build_state(st, f + 1, sizeof(f) - 1));
 }
 
 static void improv_error(dm_improv_error_t e)
 {
-    uint8_t f[16];
-    out_bytes(f, dm_improv_build_error(e, f, sizeof(f)));
+    uint8_t f[1 + 16];
+    improv_out(f, dm_improv_build_error(e, f + 1, sizeof(f) - 1));
 }
 
 static void improv_result(uint8_t cmd, const char *const *strs, size_t n)
 {
-    uint8_t f[300];
-    size_t len = dm_improv_build_result(cmd, strs, n, f, sizeof(f));
-    if (len > 0) {
-        out_bytes(f, len);
-    }
+    uint8_t f[1 + 300];
+    improv_out(f, dm_improv_build_result(cmd, strs, n, f + 1, sizeof(f) - 1));
 }
 
 static dm_improv_state_t current_improv_state(void)
@@ -161,7 +177,7 @@ static void handle_rpc(const dm_improv_frame_t *frame)
         break;
     }
     case DM_IMPROV_CMD_GET_DEVICE_INFO: {
-        const char *info[] = {"doormutex", s.sc.firmware, "ESP32-C6", s.sc.device_id};
+        const char *info[] = {s.sc.product ? s.sc.product : "DoorMutex", s.sc.firmware, "ESP32-C6", s.sc.device_id};
         improv_result(DM_IMPROV_CMD_GET_DEVICE_INFO, info, 4);
         break;
     }

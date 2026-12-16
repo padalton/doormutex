@@ -92,6 +92,7 @@ static RTC_NOINIT_ATTR nap_note_t nap_note;
 static atomic_int nap_request;
 
 static const char *board = "unknown";
+static char product[40] = "DoorMutex"; // "DoorMutex (pcb-v1)", for ESP Web Tools
 static const char *reset_reason = "unknown";
 static const dm_outage_t *last_outage; // set after a watchdog restart
 static uint32_t watchdog_restarts;     // in a row; 0 again once connected
@@ -736,6 +737,7 @@ void app_main(void)
     if (b != NULL) {
         board = b;
         dev.board = b;
+        snprintf(product, sizeof(product), "DoorMutex (%s)", b);
     }
     dm_topics(&dev, &topics);
     ESP_LOGI(TAG, "%s, firmware %s for %s, profile %s%s", dev.id, dev.firmware, board, cfg.profile,
@@ -832,6 +834,7 @@ void app_main(void)
     const dm_serial_cfg_t sc = {
         .device_id = dev.id,
         .firmware = dev.firmware,
+        .product = product,
         .on_identify = identify,
         .on_lamps = dm_lights_test,
         .on_eink = eink_test,

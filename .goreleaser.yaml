@@ -136,8 +136,8 @@ release:
     - glob: build/doormutex-*.plasmoid
     - glob: build/doormutex-*.streamDeckPlugin
     # No version in these names: the light fetches
-    # releases/latest/download/doormutex-firmware-<board>.bin, and the
-    # website's flasher the merged image.
+    # releases/latest/download/doormutex-firmware-<board>.bin; the website's
+    # flasher takes that file with -boot.bin and otadata.bin at build time.
     - glob: build/doormutex-firmware-*.bin
 
 changelog:
