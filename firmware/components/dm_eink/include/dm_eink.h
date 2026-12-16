@@ -14,6 +14,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "dm_battery.h"
 #include "esp_err.h"
 
 #ifdef __cplusplus
@@ -56,6 +57,28 @@ void dm_eink_set_battery(int percent, bool charging);
 
 // dm_eink_battery is the percentage on the sign, or -1 if none is drawn.
 int dm_eink_battery(void);
+
+// dm_eink_busy: a frame is waiting or the panel is refreshing.
+bool dm_eink_busy(void);
+
+// What the panel shows, to carry across a deep sleep: the panel keeps its
+// picture without power, the chip forgets what it drew. With the memo
+// restored, the hub's retained frame after the wake-up is recognised as
+// the one already there and costs no refresh.
+typedef struct {
+    bool shown;               // a frame of the hub is on the panel
+    uint32_t crc;             // of that frame
+    dm_battery_badge_t badge; // the battery drawn into it
+} dm_eink_memo_t;
+
+void dm_eink_memo(dm_eink_memo_t *m);
+// dm_eink_restore: after dm_eink_init, before the first frame.
+void dm_eink_restore(const dm_eink_memo_t *m);
+
+// dm_eink_hold keeps the panel's lines where they are through a deep sleep
+// (RST and CS high, the rest low) instead of letting them float; the panel
+// itself sleeps since its last refresh. dm_eink_init lets go again.
+void dm_eink_hold(void);
 
 #ifdef __cplusplus
 }

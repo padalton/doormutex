@@ -84,9 +84,19 @@ static struct {
     size_t line_len;
 } s;
 
+// The driver's transmit buffer takes 256 bytes; a longer write is dropped
+// as a whole. So long texts go in pieces, each waiting for room.
 static void out_bytes(const void *b, size_t n)
 {
-    usb_serial_jtag_write_bytes(b, n, pdMS_TO_TICKS(100));
+    const uint8_t *p = b;
+    while (n > 0) {
+        size_t chunk = n < 128 ? n : 128;
+        if (usb_serial_jtag_write_bytes(p, chunk, pdMS_TO_TICKS(100)) <= 0) {
+            return; // nobody reads: don't hold the console task up
+        }
+        p += chunk;
+        n -= chunk;
+    }
 }
 
 static void out(const char *text)
@@ -94,25 +104,41 @@ static void out(const char *text)
     out_bytes(text, strlen(text));
 }
 
+// An Improv frame goes out behind a line feed: ESP Web Tools takes a frame
+// only at the start of a line, and what is on the wire before it may be half
+// a log line – while nobody reads the port, the driver's buffer fills with
+// log output and stops in the middle of one. Without the line feed the first
+// answer after a connect was lost, and the dialog showed a new device.
+// f[0] is left free by the callers for it.
+static void improv_out(uint8_t *f, size_t len)
+{
+    if (len == 0) {
+        return;
+    }
+    f[0] = '\n';
+    // In one piece where it fits the driver's buffer, so that no log line of
+    // another task lands inside the frame.
+    if (len + 1 > 240 || usb_serial_jtag_write_bytes(f, len + 1, pdMS_TO_TICKS(100)) <= 0) {
+        out_bytes(f, len + 1);
+    }
+}
+
 static void improv_state(dm_improv_state_t st)
 {
-    uint8_t f[16];
-    out_bytes(f, dm_improv_build_state(st, f, sizeof(f)));
+    uint8_t f[1 + 16];
+    improv_out(f, dm_improv_build_state(st, f + 1, sizeof(f) - 1));
 }
 
 static void improv_error(dm_improv_error_t e)
 {
-    uint8_t f[16];
-    out_bytes(f, dm_improv_build_error(e, f, sizeof(f)));
+    uint8_t f[1 + 16];
+    improv_out(f, dm_improv_build_error(e, f + 1, sizeof(f) - 1));
 }
 
 static void improv_result(uint8_t cmd, const char *const *strs, size_t n)
 {
-    uint8_t f[300];
-    size_t len = dm_improv_build_result(cmd, strs, n, f, sizeof(f));
-    if (len > 0) {
-        out_bytes(f, len);
-    }
+    uint8_t f[1 + 300];
+    improv_out(f, dm_improv_build_result(cmd, strs, n, f + 1, sizeof(f) - 1));
 }
 
 static dm_improv_state_t current_improv_state(void)
@@ -151,7 +177,7 @@ static void handle_rpc(const dm_improv_frame_t *frame)
         break;
     }
     case DM_IMPROV_CMD_GET_DEVICE_INFO: {
-        const char *info[] = {"doormutex", s.sc.firmware, "ESP32-C6", s.sc.device_id};
+        const char *info[] = {s.sc.product ? s.sc.product : "DoorMutex", s.sc.firmware, "ESP32-C6", s.sc.device_id};
         improv_result(DM_IMPROV_CMD_GET_DEVICE_INFO, info, 4);
         break;
     }
@@ -180,7 +206,7 @@ static void print_settings(void)
                                       : "not configured (use ESP Web Tools / Improv)");
     out(buf);
     if (s.sc.on_status) {
-        char st[384];
+        char st[640];
         s.sc.on_status(st, sizeof(st));
         out(st);
     }
@@ -207,8 +233,11 @@ static void handle_line(const char *line)
             "  lamps ryg|all|off    test: these lamps at full power for 5 min\n"
             "  lamps auto           end the test\n"
             "  eink                 test picture on the sign (again: inverted)\n"
+            "  ota [VERSION|URL]    update the firmware (nothing: the latest release)\n"
+            "  nap [SECONDS]        sleep now as in away mode, 20 s if not said\n"
             "  factory-reset        forget settings and Wi-Fi\n"
-            "keys: mqtt_url mqtt_user mqtt_pass profile base_topic discovery_prefix ntp brightness\n");
+            "keys: mqtt_url mqtt_user mqtt_pass profile base_topic discovery_prefix ntp brightness\n"
+            "      away_poll (s between two looks while away; 0 = stay connected)\n");
         return;
     case DM_CMD_SHOW:
         print_settings();
@@ -261,6 +290,23 @@ static void handle_line(const char *line)
             out("test picture sent – `show` says how the panel took it\n");
         }
         return;
+    case DM_CMD_OTA:
+        if (s.sc.on_ota) {
+            s.sc.on_ota(cmd.value);
+            out("update requested – `show` says how it goes\n");
+        }
+        return;
+    case DM_CMD_NAP: {
+        int seconds = dm_nap_parse(cmd.key);
+        const char *why = seconds < 0 ? "nap: 5 to 3600 seconds" : s.sc.on_nap ? s.sc.on_nap(seconds) : "not available";
+        if (why != NULL) {
+            out(why);
+            out("\n");
+        } else {
+            out("going to sleep – the console is gone until the light wakes up\n");
+        }
+        return;
+    }
     case DM_CMD_UNKNOWN:
         out("unknown command – try `help`\n");
         return;
@@ -324,7 +370,8 @@ esp_err_t dm_serial_start(dm_config_t *cfg, const dm_serial_cfg_t *sc)
     // Logs and printf now go through the driver too, so they don't fight
     // with Improv frames for the hardware FIFO.
     usb_serial_jtag_vfs_use_driver();
-    if (xTaskCreate(serial_task, "serial", 4096, NULL, 5, NULL) != pdPASS) {
+    // `show` needs about 4 kB: its texts and printf with floats.
+    if (xTaskCreate(serial_task, "serial", 6144, NULL, 5, NULL) != pdPASS) {
         return ESP_ERR_NO_MEM;
     }
     return ESP_OK;

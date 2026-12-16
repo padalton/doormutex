@@ -188,3 +188,8 @@ void dm_lights_test(int mask)
     render_locked();
     xSemaphoreGive(s.mu);
 }
+
+bool dm_lights_busy(void)
+{
+    return s.identify_left > 0 || s.test_until_us > esp_timer_get_time();
+}

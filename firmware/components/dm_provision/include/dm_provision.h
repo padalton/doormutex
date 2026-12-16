@@ -19,12 +19,22 @@ esp_err_t dm_settings_erase(void);
 typedef struct {
     const char *device_id; // "doormutex-a1b2c3", shown to ESP Web Tools
     const char *firmware;  // version
+    // What ESP Web Tools is told this firmware is called. The flasher page's
+    // manifest carries the same name per board ("DoorMutex (pcb-v1)"): only
+    // then the dialog offers an update that keeps the settings, and a
+    // button for another board offers a new installation instead.
+    const char *product;
     void (*on_identify)(void);
     // on_lamps runs `lamps`: a DM_LAMP_* mask, or DM_LAMPS_AUTO; may be NULL.
     void (*on_lamps)(int mask);
     // on_eink runs `eink`: a test picture on the sign; false if there is no
     // panel to draw on. May be NULL.
     bool (*on_eink)(void);
+    // on_ota runs `ota`: the argument as typed ("" = the latest release); may be NULL.
+    void (*on_ota)(const char *arg);
+    // on_nap runs `nap`: sleep for so many seconds as in away mode. Returns
+    // NULL if the light goes to sleep, or why not. May be NULL.
+    const char *(*on_nap)(int seconds);
     // on_status writes live values (sensors, panel) for `show`; may be NULL.
     void (*on_status)(char *out, size_t cap);
 } dm_serial_cfg_t;

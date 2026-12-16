@@ -78,6 +78,8 @@ size_t dm_telemetry_json(const dm_telemetry_t *t, char *out, size_t cap)
     } else {
         cJSON_AddNullToObject(root, "eink_battery");
     }
+    cJSON_AddNumberToObject(root, "sleep", t->sleep_s);
+    cJSON_AddStringToObject(root, "ota", t->ota ? t->ota : "none");
     if (t->outage) {
         const dm_outage_t *o = t->outage;
         cJSON *j = cJSON_AddObjectToObject(root, "outage");
@@ -143,6 +145,9 @@ size_t dm_discovery(const dm_device_t *dev, char *topic, size_t topic_cap, char 
     cJSON_AddStringToObject(device, "manufacturer", "DoorMutex");
     cJSON_AddStringToObject(device, "model", dev->model);
     cJSON_AddStringToObject(device, "sw_version", dev->firmware);
+    if (dev->board != NULL) {
+        cJSON_AddStringToObject(device, "hw_version", dev->board);
+    }
     // Link the light to its profile's hub device in HA's device page.
     char via[48];
     snprintf(via, sizeof(via), "doormutex_%s", dev->profile);
@@ -226,6 +231,17 @@ size_t dm_discovery(const dm_device_t *dev, char *topic, size_t topic_cap, char 
     cJSON_AddStringToObject(e, "json_attributes_topic", t.telemetry);
     cJSON_AddStringToObject(e, "json_attributes_template", "{{ (value_json.outage or {}) | tojson }}");
 
+    // Asleep in away mode the light hears no command until its next look.
+    e = entity(c, dev, base, "binary_sensor", "sleeping", "Sleeping");
+    cJSON_AddStringToObject(e, "icon", "mdi:sleep");
+    cJSON_AddStringToObject(e, "entity_category", "diagnostic");
+    cJSON_AddStringToObject(e, "value_template", "{{ 'ON' if value_json.sleep else 'OFF' }}");
+
+    e = entity(c, dev, base, "sensor", "firmware_update", "Firmware update");
+    cJSON_AddStringToObject(e, "icon", "mdi:download");
+    cJSON_AddStringToObject(e, "entity_category", "diagnostic");
+    cJSON_AddStringToObject(e, "value_template", "{{ value_json.ota }}");
+
     e = entity(c, dev, base, "button", "identify", "Identify");
     cJSON_AddStringToObject(e, "device_class", "identify");
     cJSON_AddStringToObject(e, "entity_category", "config");
@@ -237,6 +253,14 @@ size_t dm_discovery(const dm_device_t *dev, char *topic, size_t topic_cap, char 
     cJSON_AddStringToObject(e, "entity_category", "config");
     cJSON_AddStringToObject(e, "command_topic", t.cmd);
     cJSON_AddStringToObject(e, "payload_press", "restart");
+
+    // The latest release for this board; the light keeps the firmware it
+    // runs if the new one is the same or never reaches the hub.
+    e = entity(c, dev, base, "button", "update", "Update firmware");
+    cJSON_AddStringToObject(e, "device_class", "update");
+    cJSON_AddStringToObject(e, "entity_category", "config");
+    cJSON_AddStringToObject(e, "command_topic", t.cmd);
+    cJSON_AddStringToObject(e, "payload_press", "ota latest");
 
     return print_into(root, out, cap);
 }

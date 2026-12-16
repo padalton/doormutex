@@ -12,6 +12,8 @@ before:
     - python3 packaging/prepare.py {{ .Version }}
     # The Stream Deck plugin (after prepare.py, which clears build/).
     - sh -c "VERSION={{ .Version }} streamdeck/build.sh"
+    # The light's firmware for every board (ESP-IDF in Docker, some minutes).
+    - packaging/firmware.sh {{ .Version }}
 
 builds:
   - id: hub
@@ -115,6 +117,7 @@ checksum:
   extra_files:
     - glob: build/doormutex-*.plasmoid
     - glob: build/doormutex-*.streamDeckPlugin
+    - glob: build/doormutex-firmware-*.bin
 
 # Keyless signing of the checksum file with Sigstore (GitHub OIDC, no
 # secrets). Verify with:
@@ -132,6 +135,10 @@ release:
   extra_files:
     - glob: build/doormutex-*.plasmoid
     - glob: build/doormutex-*.streamDeckPlugin
+    # No version in these names: the light fetches
+    # releases/latest/download/doormutex-firmware-<board>.bin; the website's
+    # flasher takes that file with -boot.bin and otadata.bin at build time.
+    - glob: build/doormutex-firmware-*.bin
 
 changelog:
   sort: asc

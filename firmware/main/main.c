@@ -4,11 +4,13 @@
 // pattern) via MQTT; the light shows it, reports battery and signal, and
 // blinks yellow by itself when it can't trust the hub any more.
 #include <math.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
+#include "dm_away.h"
 #include "dm_battery.h"
 #include "dm_config.h"
 #include "dm_discovery.h"
@@ -16,10 +18,12 @@
 #include "dm_gauge.h"
 #include "dm_lights.h"
 #include "dm_net.h"
+#include "dm_ota.h"
 #include "dm_pattern.h"
 #include "dm_provision.h"
 #include "dm_state.h"
 #include "dm_telemetry.h"
+#include "dm_update.h"
 #include "driver/gpio.h"
 #include "driver/usb_serial_jtag.h"
 #include "esp_app_desc.h"
@@ -71,6 +75,24 @@ static RTC_NOINIT_ATTR watchdog_note_t note;
 #define EMPTY_MAGIC 0x646d656du // "dmem"
 static RTC_NOINIT_ATTR uint32_t empty_note;
 
+// Survives deep sleep: the light is asleep in away mode and looks now and
+// then what the hub says – what it wants to know again at the next look.
+#define NAP_MAGIC 0x646d6e70u // "dmnp"
+typedef struct {
+    uint32_t magic;
+    uint32_t misses;            // looks in a row without the hub's state
+    uint32_t since_telemetry_s; // since the light last reported
+    dm_net_hint_t hint;         // the access point it was connected to
+    dm_eink_memo_t eink;        // what the sign shows
+} nap_note_t;
+static RTC_NOINIT_ATTR nap_note_t nap_note;
+
+// `nap` on the console: sleep for so many seconds at the next turn of the
+// main loop, whatever the hub says.
+static atomic_int nap_request;
+
+static const char *board = "unknown";
+static char product[40] = "DoorMutex"; // "DoorMutex (pcb-v1)", for ESP Web Tools
 static const char *reset_reason = "unknown";
 static const dm_outage_t *last_outage; // set after a watchdog restart
 static uint32_t watchdog_restarts;     // in a row; 0 again once connected
@@ -157,6 +179,24 @@ static void on_display(const uint8_t *data, size_t len)
     dm_eink_show(data, len);
 }
 
+// start_update runs `ota` from MQTT or the console: the latest release for
+// this board, a version, or an https address.
+static void start_update(const char *arg)
+{
+    char url[DM_OTA_URL_MAX];
+    int r = dm_ota_url(CONFIG_DM_OTA_RELEASES, board, arg, url, sizeof(url));
+    if (r != DM_OTA_OK) {
+        dm_update_reject(r == DM_OTA_ERR_SPACE ? "address too long" : "not a version or an https address");
+        return;
+    }
+    esp_err_t err = dm_update_start(url);
+    if (err == ESP_ERR_INVALID_STATE) {
+        ESP_LOGW(TAG, "an update is running already");
+    } else if (err != ESP_OK) {
+        ESP_LOGE(TAG, "update: %s", esp_err_to_name(err));
+    }
+}
+
 static void on_cmd(const char *cmd, size_t len)
 {
     if (len == 8 && memcmp(cmd, "identify", 8) == 0) {
@@ -164,10 +204,23 @@ static void on_cmd(const char *cmd, size_t len)
     } else if (len == 7 && memcmp(cmd, "restart", 7) == 0) {
         ESP_LOGI(TAG, "restart requested");
         esp_restart();
-    } else if (len > 4 && memcmp(cmd, "ota ", 4) == 0) {
-        // TODO(firmware): esp_https_ota from the GitHub release URL, then
-        // restart; the rollback above protects against a broken image.
-        ESP_LOGW(TAG, "OTA is not implemented yet");
+    } else if (len >= 3 && memcmp(cmd, "ota", 3) == 0 && (len == 3 || cmd[3] == ' ')) {
+        char arg[DM_OTA_URL_MAX] = "";
+        const char *a = cmd + 3;
+        size_t n = len - 3;
+        while (n > 0 && (*a == ' ' || *a == '\t')) {
+            a++;
+            n--;
+        }
+        while (n > 0 && (a[n - 1] == ' ' || a[n - 1] == '\r' || a[n - 1] == '\n')) {
+            n--;
+        }
+        if (n >= sizeof(arg)) {
+            dm_update_reject("address too long");
+            return;
+        }
+        memcpy(arg, a, n);
+        start_update(arg);
     } else {
         ESP_LOGW(TAG, "unknown command %.*s", (int)len, cmd);
     }
@@ -221,17 +274,33 @@ static void status(char *out, size_t cap)
                  o->mqtt ? "up" : "down", o->wifi_reason, o->sock_errno,
                  o->mqtt_error[0] ? o->mqtt_error : "no MQTT error");
     }
+    char update[96];
+    dm_update_status(update, sizeof(update));
+    // Stack each task never used so far, in bytes: the smallest it has been.
+    char stacks[112] = "";
+    static const char *const tasks[] = {"main", "serial", "eink", "mqtt_task", "sys_evt", "esp_timer"};
+    for (size_t i = 0, n = 0; i < sizeof(tasks) / sizeof(tasks[0]) && n < sizeof(stacks); i++) {
+        TaskHandle_t h = xTaskGetHandle(tasks[i]);
+        if (h != NULL) {
+            n += (size_t)snprintf(stacks + n, sizeof(stacks) - n, "%s%s %u", n ? ", " : "", tasks[i],
+                                  (unsigned)uxTaskGetStackHighWaterMark(h));
+        }
+    }
     snprintf(out, cap,
-             "light      %s\nambient    %s -> brightness %.0f %%\nbattery    %s%s%s%s\neink       %s\n%srestart    %s\n",
-             dm_light_name(dm_lights_current()), lux, (double)(live.brightness * 100.0f), bat, pw.usb ? ", USB" : "",
-             pw.charging ? ", charging" : "", pw.charger_fault ? ", charger fault (CHG flashes)" : "",
-             dm_eink_status(), info, restart);
+             "board      %s\nlight      %s\nambient    %s -> brightness %.0f %%\nbattery    %s%s%s%s\neink       %s\n"
+             "%supdate     %s\nrestart    %s\nstack free %s\n",
+             board, dm_light_name(dm_lights_current()), lux, (double)(live.brightness * 100.0f), bat,
+             pw.usb ? ", USB" : "", pw.charging ? ", charging" : "",
+             pw.charger_fault ? ", charger fault (CHG flashes)" : "", dm_eink_status(), info, update, restart, stacks);
 }
 
 // ---- main loop
 
-static void publish_telemetry(const char *light, const char *fault, const dm_power_t *pw, float lux)
+// sleep_s: the light sleeps for so long after this message (away mode); 0 = stays awake.
+static void publish_telemetry(const char *light, const char *fault, const dm_power_t *pw, float lux, uint32_t sleep_s)
 {
+    char update[96];
+    dm_update_status(update, sizeof(update));
     dm_telemetry_t t = {
         .battery_pct = pw->gauge ? pw->soc_pct : -1.0f,
         .battery_mv = pw->gauge ? pw->cell_mv : 0,
@@ -251,8 +320,10 @@ static void publish_telemetry(const char *light, const char *fault, const dm_pow
         .outage = last_outage,
         .profile = dev.profile,
         .eink_battery = dm_eink_battery(),
+        .sleep_s = sleep_s,
+        .ota = update,
     };
-    char doc[704];
+    char doc[896];
     size_t n = dm_telemetry_json(&t, doc, sizeof(doc));
     if (n > 0) {
         dm_net_publish(topics.telemetry, doc, n, true);
@@ -261,7 +332,7 @@ static void publish_telemetry(const char *light, const char *fault, const dm_pow
 
 static void publish_discovery(void)
 {
-    static char payload[5120]; // ~3.9 kB today; test_discovery checks it fits
+    static char payload[6144]; // ~4.7 kB today; test_discovery checks it fits
     char topic[128];
     size_t n = dm_discovery(&dev, topic, sizeof(topic), payload, sizeof(payload));
     if (n == 0) {
@@ -321,6 +392,7 @@ static void sleep_for_empty(const dm_power_t *pw, bool draw)
         }
     }
     empty_note = EMPTY_MAGIC;
+    dm_eink_hold();
     uint64_t pins = 0;
     // Deep sleep wakes on LP GPIOs (0–7) only; both pins have a pull-up on the board.
 #if CONFIG_DM_GPIO_INFO >= 0 && CONFIG_DM_GPIO_INFO <= 7
@@ -338,7 +410,58 @@ static void sleep_for_empty(const dm_power_t *pw, bool draw)
     esp_deep_sleep_start();
 }
 
-static void run(bool net_started)
+// update_on_trial: the running firmware came by an update and has not seen
+// the hub yet. A deep sleep ends in a reset, and the bootloader would take
+// that for a failed start and go back to the old firmware.
+static bool update_on_trial(void)
+{
+    esp_ota_img_states_t st;
+    return esp_ota_get_state_partition(esp_ota_get_running_partition(), &st) == ESP_OK &&
+           st == ESP_OTA_IMG_PENDING_VERIFY;
+}
+
+// nap sleeps as in away mode: lamps dark, Wi-Fi off, the chip in deep sleep
+// until the time is up or somebody presses INFO. What the light wants to
+// know when it wakes goes into RTC memory. It leaves the broker quietly and
+// stays "online" there – it is back for a look in a moment.
+// since_telemetry_s: how long ago the light last reported.
+static void nap(uint32_t seconds, uint32_t misses, uint32_t since_telemetry_s)
+{
+    ESP_LOGI(TAG, "asleep for %lu s", (unsigned long)seconds);
+    nap_note.misses = misses;
+    nap_note.since_telemetry_s = since_telemetry_s + seconds;
+    nap_note.hint.valid = false;
+    dm_net_get_hint(&nap_note.hint);
+    dm_eink_memo(&nap_note.eink);
+    nap_note.magic = NAP_MAGIC;
+    dm_lights_show(DM_LIGHT_OFF);
+    dm_net_stop(false);
+    dm_eink_hold();
+    // Deep sleep wakes on LP GPIOs (0–7) only. A button that reads low
+    // already (stuck, or no pull-up) would wake the light at once, for ever.
+#if CONFIG_DM_GPIO_INFO >= 0 && CONFIG_DM_GPIO_INFO <= 7
+    if (gpio_get_level(CONFIG_DM_GPIO_INFO) == 1) {
+        esp_sleep_enable_ext1_wakeup_io(1ULL << CONFIG_DM_GPIO_INFO, ESP_EXT1_WAKEUP_ANY_LOW);
+    }
+#endif
+    esp_sleep_enable_timer_wakeup((uint64_t)seconds * 1000000ULL);
+    esp_deep_sleep_start();
+}
+
+static const char *request_nap(int seconds)
+{
+    if (update_on_trial()) {
+        return "not now: a new firmware is on trial until the hub's first state";
+    }
+    if (dm_update_running() || dm_update_installed()) {
+        return "not now: an update is running";
+    }
+    atomic_store(&nap_request, seconds);
+    wake_main();
+    return NULL;
+}
+
+static void run(bool net_started, bool looking, const nap_note_t *woke)
 {
     const dm_failsafe_cfg_t fs = {
         // After a watchdog restart the light was blinking yellow already:
@@ -352,6 +475,20 @@ static void run(bool net_started)
         .restart_after_ms = CONFIG_DM_NET_RESTART_AFTER_S * 1000,
         .restart_max_ms = CONFIG_DM_NET_RESTART_MAX_S * 1000,
     };
+    const dm_away_cfg_t ac = {
+        .poll_s = cfg.away_poll_s,
+        .linger_ms = CONFIG_DM_AWAY_LINGER_S * 1000,
+        .settle_ms = 1500,
+        .connect_ms = CONFIG_DM_AWAY_CONNECT_S * 1000,
+        .max_misses = CONFIG_DM_AWAY_MAX_MISSES,
+    };
+    dm_away_t away;
+    dm_away_init(&away, looking, looking ? woke->misses : 0);
+    // A look reports only now and then: how long ago the last report was.
+    const uint32_t since_telemetry_s = looking ? woke->since_telemetry_s : 0;
+    bool announce_due = false;
+    uint32_t last_update = dm_update_changes();
+    int64_t last_empty_check = 0;
     int64_t last_kick = -1;
     const int64_t boot = now_ms();
     int64_t next_telemetry = 0;
@@ -364,8 +501,9 @@ static void run(bool net_started)
     static dm_state_t st;
 
     for (;;) {
-        // Wake on news from MQTT, otherwise once a second for the timers.
-        ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(1000));
+        // Wake on news from MQTT, otherwise once a second for the timers –
+        // more often on a look, which should be over quickly.
+        ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(away.looking ? 250 : 1000));
 
         dm_link_t link = {.now_ms = now_ms(), .boot_ms = boot};
         bool announce;
@@ -418,12 +556,15 @@ static void run(bool net_started)
             dm_lights_set_supply_mv(supply_mv);
         }
         // Ten seconds below the limit, by the gauge's average where it has one.
-        if (dm_cell_empty(&empty, pw.gauge, external_power(&pw), pw.cell_avg_mv, CONFIG_DM_CELL_EMPTY_MV, 10)) {
-            if (link.connected) {
-                publish_telemetry("off", "battery_empty", &pw, lux);
+        if (link.now_ms - last_empty_check >= 1000) {
+            last_empty_check = link.now_ms;
+            if (dm_cell_empty(&empty, pw.gauge, external_power(&pw), pw.cell_avg_mv, CONFIG_DM_CELL_EMPTY_MV, 10)) {
+                if (link.connected) {
+                    publish_telemetry("off", "battery_empty", &pw, lux, 0);
+                }
+                dm_net_stop(true);
+                sleep_for_empty(&pw, true);
             }
-            dm_net_stop();
-            sleep_for_empty(&pw, true);
         }
         dm_eink_set_battery(pw.gauge ? (int)(pw.soc_pct + 0.5f) : -1, pw.charging);
         float raw;
@@ -441,20 +582,75 @@ static void run(bool net_started)
         live.lux = lux;
         live.brightness = brightness;
         int eink_battery = dm_eink_battery();
+        uint32_t update = dm_update_changes();
         bool changed = fault != last_fault || pw.charging != last_power.charging || pw.usb != last_power.usb ||
-                       pw.charger_fault != last_power.charger_fault || eink_battery != last_eink_battery;
-        if (announce) {
+                       pw.charger_fault != last_power.charger_fault || eink_battery != last_eink_battery ||
+                       update != last_update;
+
+        // Away mode. A look says nothing unless it is time for telemetry: no
+        // discovery, no report of every start – that comes once the light
+        // decides to stay awake.
+        const dm_away_in_t ai = {
+            .now_ms = link.now_ms - boot,
+            .external_power = external_power(&pw),
+            .busy = dm_eink_busy() || dm_lights_busy() || dm_update_running() || dm_update_installed(),
+            .connected = link.connected,
+            .have_state = link.have_state,
+            .fault = fault,
+            .status = st.status,
+            .light = st.light,
+        };
+        dm_away_action_t act = dm_away_step(&ac, &away, &ai);
+        announce_due = announce_due || announce;
+        bool announced = false;
+        // Just connected, the hub's retained state on its way: a report now
+        // would say "booting" and be followed by the real one at once – a
+        // fault that flickers in Home Assistant at every start and every
+        // look that ends awake. Wait for the state, or for the grace period.
+        bool settled = fault != DM_FAULT_BOOTING;
+        if (announce_due && link.connected && !away.looking && settled) {
             publish_discovery();
+            announce_due = false;
+            announced = true;
         }
-        if (link.connected && (announce || changed || link.now_ms >= next_telemetry)) {
-            publish_telemetry(dm_light_name(light), dm_fault_name(fault), &pw, lux);
+        if (link.connected && !away.looking && settled && (announced || changed || link.now_ms >= next_telemetry)) {
+            publish_telemetry(dm_light_name(light), dm_fault_name(fault), &pw, lux, 0);
             next_telemetry = link.now_ms + CONFIG_DM_TELEMETRY_INTERVAL_S * 1000LL;
         }
         last_fault = fault;
         last_power = pw;
         last_eink_battery = eink_battery;
-        // TODO(firmware): away mode (deep sleep + polling while the PC is
-        // locked).
+        last_update = update;
+
+        if (dm_update_installed()) {
+            // The report above carries "installed …"; leave the broker
+            // properly, then start the new firmware.
+            vTaskDelay(pdMS_TO_TICKS(300));
+            dm_net_stop(false);
+            esp_restart();
+        }
+        int forced = atomic_exchange(&nap_request, 0);
+        if (forced > 0) {
+            if (link.connected) {
+                publish_telemetry("off", dm_fault_name(fault), &pw, lux, (uint32_t)forced);
+            }
+            nap((uint32_t)forced, 0, 0);
+        }
+        // How long ago the last report was, by the time of the next look.
+        uint32_t since = since_telemetry_s + (uint32_t)((link.now_ms - boot) / 1000);
+        if (act == DM_AWAY_SLEEP) {
+            // The first sleep reports itself, so Home Assistant knows the
+            // light is asleep; the looks after it at the telemetry interval.
+            if (!away.looking || since + ac.poll_s >= CONFIG_DM_TELEMETRY_INTERVAL_S) {
+                publish_telemetry("off", "none", &pw, lux, ac.poll_s);
+                since = 0;
+            }
+            nap(ac.poll_s, 0, since);
+        } else if (act == DM_AWAY_SLEEP_MISSED) {
+            ESP_LOGW(TAG, "no word from the hub (look %lu of %d without one)", (unsigned long)away.misses,
+                     CONFIG_DM_AWAY_MAX_MISSES);
+            nap(ac.poll_s, away.misses, since);
+        }
     }
 }
 
@@ -512,6 +708,13 @@ void app_main(void)
         watchdog_restarts = outage.restarts;
     }
     reset_reason = reset_name(rr, by_watchdog);
+    // The same for the note of a sleep in away mode: this start is a look.
+    static nap_note_t woke;
+    bool looking = rr == ESP_RST_DEEPSLEEP && nap_note.magic == NAP_MAGIC;
+    if (looking) {
+        woke = nap_note;
+    }
+    nap_note.magic = 0;
 
     esp_err_t err = nvs_flash_init();
     if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
@@ -529,8 +732,17 @@ void app_main(void)
     dev.discovery_prefix = cfg.discovery_prefix;
     dev.firmware = esp_app_get_description()->version;
     dev.model = "ESP32-C6 traffic light";
+    // The board is in the image's project name (firmware/CMakeLists.txt).
+    const char *b = dm_ota_board(esp_app_get_description()->project_name);
+    if (b != NULL) {
+        board = b;
+        dev.board = b;
+        snprintf(product, sizeof(product), "DoorMutex (%s)", b);
+    }
     dm_topics(&dev, &topics);
-    ESP_LOGI(TAG, "%s, firmware %s, profile %s", dev.id, dev.firmware, cfg.profile);
+    ESP_LOGI(TAG, "%s, firmware %s for %s, profile %s%s", dev.id, dev.firmware, board, cfg.profile,
+             looking ? " – a look from the sleep" : "");
+    dm_update_init(board, wake_main);
 
     const dm_lights_cfg_t lc = {
         .gpio_red = CONFIG_DM_GPIO_RED,
@@ -589,6 +801,9 @@ void app_main(void)
 #endif
     };
     dm_eink_init(&ec);
+    if (looking) {
+        dm_eink_restore(&woke.eink); // the panel kept its picture
+    }
 
     // Before Wi-Fi comes up: near its end the cell cannot carry the start,
     // the supply would drop out and the light restart in a loop that drains
@@ -616,7 +831,17 @@ void app_main(void)
 #endif
 
     ESP_ERROR_CHECK(dm_net_init());
-    const dm_serial_cfg_t sc = {.device_id = dev.id, .firmware = dev.firmware, .on_identify = identify, .on_lamps = dm_lights_test, .on_eink = eink_test, .on_status = status};
+    const dm_serial_cfg_t sc = {
+        .device_id = dev.id,
+        .firmware = dev.firmware,
+        .product = product,
+        .on_identify = identify,
+        .on_lamps = dm_lights_test,
+        .on_eink = eink_test,
+        .on_ota = start_update,
+        .on_nap = request_nap,
+        .on_status = status,
+    };
     ESP_ERROR_CHECK(dm_serial_start(&cfg, &sc));
 
     bool net_started = false;
@@ -632,8 +857,11 @@ void app_main(void)
             .on_cmd = on_cmd,
             .on_link = on_link,
         };
+        if (looking) {
+            dm_net_set_hint(&woke.hint); // straight back to the access point of before
+        }
         ESP_ERROR_CHECK(dm_net_start(&cfg, &dev, &cb));
         net_started = true;
     }
-    run(net_started);
+    run(net_started, looking, &woke);
 }

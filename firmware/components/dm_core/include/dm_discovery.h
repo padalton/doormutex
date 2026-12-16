@@ -6,8 +6,9 @@
 // Topics (base = the hub's mqtt.base_topic, id = "doormutex-<mac>"):
 //
 //   <base>/device/<id>/telemetry   retained JSON, see dm_telemetry_t
-//   <base>/device/<id>/online      "online"/"offline", retained; "offline" is the Last Will
-//   <base>/device/<id>/cmd         commands: identify | restart | ota <url>
+//   <base>/device/<id>/online      "online"/"offline", retained; "offline" is the Last Will.
+//                                  Asleep in away mode the light stays "online": it looks again soon
+//   <base>/device/<id>/cmd         commands: identify | restart | ota [latest|<version>|<url>]
 #pragma once
 
 #include <stdbool.h>
@@ -25,6 +26,7 @@ typedef struct {
     const char *discovery_prefix;
     const char *firmware; // version string
     const char *model;    // e.g. "ESP32-C6 traffic light"
+    const char *board;    // what the firmware was built for, e.g. "pcb-v1"; NULL = not told
 } dm_device_t;
 
 // dm_device_id formats "doormutex-xxxxxx" from a MAC address.
@@ -70,6 +72,8 @@ typedef struct {
     const dm_outage_t *outage; // set after a watchdog restart, else NULL
     const char *profile;       // the hub profile the light shows
     int eink_battery;          // the percentage drawn on the e-ink sign, < 0 = none
+    uint32_t sleep_s;          // away mode: asleep for this long after this message; 0 = awake
+    const char *ota;           // firmware update: "none", "downloading", "failed: …"; NULL = "none"
 } dm_telemetry_t;
 
 // dm_telemetry_json writes the telemetry document; returns its length or

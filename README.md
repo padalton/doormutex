@@ -384,7 +384,7 @@ The hub only creates entities via MQTT discovery (one device per profile, device
 | `doormutex/<profile>/display` | retained e-ink frame rendered by the hub, 5000 bytes like `GET /api/v1/eink.bin`; only sent when it changes; without battery (the light draws its own) |
 | `doormutex/device/<id>/telemetry` | retained JSON from the light: battery, voltage, charging, USB, RSSI, light, fault, firmware, profile and the battery it draws on its sign – the hub puts that into the web preview ([firmware/README.md](firmware/README.md#mqtt)) |
 | `doormutex/device/<id>/online` | `online` / `offline` – the light's Last Will |
-| `doormutex/device/<id>/cmd` | `identify`, `restart`, `ota <url>` (`ota` is not implemented yet) |
+| `doormutex/device/<id>/cmd` | `identify`, `restart`, `ota` (the latest release), `ota <version>`, `ota <https address>` |
 
 ```json
 {
@@ -518,7 +518,7 @@ An estimate from before the prototype:
 
 With ~2,000 mAh of usable capacity that's **≈ 2–6 weeks** per charge. With two cells in rotation (one in the light, one in the charger) a swap takes 30 seconds.
 
-**First measurement** (2026-11-27, breadboard on the cell, [INA228 power logger](docs/breadboard.md#power-logger-ina228)): about 9–10 mA from the cell with Wi-Fi connected and one lamp lit. Over a 10-hour office day that is roughly 100 mAh – inside the estimate. Still missing: the away mode (deep sleep, not in the firmware yet) and a full discharge as the real runtime.
+**First measurement** (2026-11-27, breadboard on the cell, [INA228 power logger](docs/breadboard.md#power-logger-ina228)): about 9–10 mA from the cell with Wi-Fi connected and one lamp lit. Over a 10-hour office day that is roughly 100 mAh – inside the estimate. Still missing: what the away mode's looks cost (written, not measured) and a full discharge as the real runtime.
 
 The Wi-Fi figures are based on [Espressif's measurements](https://docs.espressif.com/projects/esp-idf/en/v6.0/esp32/api-guides/low-power-mode/low-power-mode-wifi.html): around 2–3 mA in light sleep, measured on the classic ESP32 in a shielded room. A real home network will be worse.
 
@@ -594,12 +594,12 @@ At small quantities the fixed costs per order dominate: setup fee, ~$3 per "exte
 
 **ESP-IDF in C.** Battery operation with a permanent connection needs automatic light sleep and fine control over Wi-Fi power save, which ESPHome can't do. For mains-powered builds there is an [ESPHome example config](firmware/esphome/doormutex-mains.yaml).
 
-**Status:** [`firmware/`](firmware/README.md) runs on the breadboard, on USB (stage 1) and on the cell (stage 2): LEDs with the hub's StVO phases, e-ink sign, light sensor brightness, Wi-Fi/MQTT with a connection watchdog, Improv, console, fuel gauge and charger status, and the light's own device in Home Assistant. Written and host-tested, but not yet run on a board: the [changes for PCB v1](hardware/README.md#before-the-firmware-runs-on-it) and the "battery empty" shutdown. Still to do: away mode, the OTA download, the info button. The table shows the design; *Active* and *USB* exist today.
+**Status:** [`firmware/`](firmware/README.md) runs on the breadboard, on USB (stage 1) and on the cell (stage 2): LEDs with the hub's StVO phases, e-ink sign, light sensor brightness, Wi-Fi/MQTT with a connection watchdog, Improv, console, fuel gauge and charger status, and the light's own device in Home Assistant. New, and on a board only in parts so far: [away mode](firmware/README.md#away-mode) (ran on the cell through a locked screen, not through a night yet), [updates over the air](firmware/README.md#updates-over-the-air) (download, refusals and rollback ran, from a server at home – not from GitHub's releases yet) and the "battery empty" shutdown (not run). Still to do: the info button. In the table, *Active* and *USB* run today.
 
 | Mode | When | Behaviour |
 |---|---|---|
 | Active | you're in the office | Wi-Fi stays connected (light sleep + power save), permanent MQTT connection → a state change reaches the light in ~1 s |
-| Away | PC locked | LEDs off, deep sleep, poll every 2 min (configurable). After unlocking, the light comes back on within that interval |
+| Away | the status is `away` (PC locked, outside working hours …) and the light runs on its cell | LEDs off, deep sleep, a look every 2 min (configurable). After unlocking, the light comes back on within that interval. On USB power it stays connected |
 | Battery empty | below the cut-off threshold | "battery empty" on the e-ink, then off |
 | USB | power supply connected | no power saving needed, the cell is charged or held |
 
@@ -607,8 +607,8 @@ At small quantities the fixed costs per order dominate: setup fee, ~$3 per "exte
 - **E-ink:** shows the frame rendered by the hub (`display` topic or `GET /api/v1/eink.bin` with `If-None-Match`): 200 × 200, rows top to bottom, 25 bytes per row, leftmost pixel in the most significant bit, 1 = white – written as-is into the SSD1681 black/white RAM. The light only refreshes the panel when a new frame arrives (a full refresh, about 1.4 s; partial refresh is not implemented) and draws its battery level into the free corner at the bottom right. It fetches the offline screen (`?screen=offline`) once and keeps it in flash for when the hub is gone.
 - **Failsafe:** if the Last Will reports the hub "offline", the connection is down for more than 2 minutes, or the state's `until` is long past without a new state, yellow blinks. (The hub publishes only on change, so an old `updated` alone is fine.) If the connection stays down, a watchdog restarts Wi-Fi after 5 minutes and the chip after 15 minutes (doubling up to 4 h); what it saw comes along in the telemetry afterwards.
 - **Telemetry:** battery, charging state, RSSI, firmware. The device announces itself in HA via MQTT discovery.
-- **Setup in the browser:** [ESP Web Tools](https://esphome.github.io/esp-web-tools/) flashes over USB-C (Chrome/Edge, Web Serial) and hands over the Wi-Fi credentials via Improv. Then you enter the MQTT broker on the USB console (`set mqtt_url …`) – a device web page may follow. The flasher page on doormutex.org doesn't exist yet; until then the firmware is flashed with `idf.py` or `esptool` ([firmware/README.md](firmware/README.md#build)).
-- **OTA:** triggered via MQTT, images from GitHub Releases, automatic rollback on a failed boot. The partition layout and the rollback confirmation are in place, the download is not written yet.
+- **Setup in the browser:** [ESP Web Tools](https://esphome.github.io/esp-web-tools/) flashes over USB-C (Chrome/Edge, Web Serial) and hands over the Wi-Fi credentials via Improv. Then you enter the MQTT broker on the USB console (`set mqtt_url …`) – a device web page may follow. The flasher page for doormutex.org is written ([doormutex-site#15](https://github.com/padalton/doormutex-site/pull/15)) and goes online with the first release that carries firmware images; until then the firmware is flashed with `idf.py` or `esptool` ([firmware/README.md](firmware/README.md#build)).
+- **OTA:** triggered via MQTT (a button in Home Assistant), images from GitHub Releases – one per board, and the light refuses another board's –, automatic rollback if the new firmware never hears from the hub. Written and host-tested, not run on a board yet ([firmware/README.md](firmware/README.md#updates-over-the-air)).
 
 ## Enclosure
 
@@ -711,7 +711,7 @@ In repositories of their own: the project homepage [doormutex-site](https://gith
   - AUR package [`doormutex-companion-bin`](packaging/aur/) from the release files: the workflow is ready, but the package is **not on the AUR yet**: the AUR has paused the registration of new accounts (as of 2026-12-03), and the release job skips the upload until there is an account with a key
   - widget as `.plasmoid` for the [KDE Store](https://store.kde.org/p/2380911) ✅ (release asset; the upload stays manual)
   - Stream Deck plugin package ✅ (release asset, built on every pull request)
-  - firmware: host tests, ESP-IDF build for the ESP32-C6 (images as an artifact) and a check of the ESPHome config ✅; the web flasher is still to come
+  - firmware: host tests, ESP-IDF build for both boards and a check of the ESPHome config ✅; from 0.4.0 on every release carries the images – per board the app for updates over the air, one merged image for a first flash, and the parts the web flasher writes ([`packaging/firmware.sh`](packaging/firmware.sh)). The web flasher is still to come
   - enclosure: STL for every part, preview images and the collision check for both builds ✅
   - PCB: schematic, layout and production files come from the scripts in [`hardware/tools/`](hardware/tools/), run locally – not in CI yet
   - licences: `reuse lint` ✅, third-party notices match the dependencies ✅
@@ -872,3 +872,5 @@ Answered since: the project domain and homepage (doormutex.org, see [Google sign
 | 2026-12-15 | The first PCB v1 is brought up and built into the first print: the first light, in use on the stair railing. Results in the [hardware guide](hardware/README.md#bring-up-of-the-first-board) | everything that was checked on the board worked without a change to it; the open points (battery life, empty cell, light sensor) need the light in use, not the bench |
 | 2026-12-15 | Firmware: how far the light sensor may dim the lamps is a build setting (a quarter of the brightness setting by default); PCB v1 dims to 60 % at most and takes a factor of 25 for the sensor's pinhole. The first light runs at a brightness setting of 100 | in the enclosure the sensor reads about 1 lx where it read 30 lx open, and one SMD LED per lamp behind the lens was far too dim at what the firmware made of that. The factor is a rough figure; a wider hole or a light guide is still to try |
 | 2026-12-15 | Enclosure: the e-ink screws' holes end 0.6 mm before the front face (3.2 mm deep) and a printed washer goes under screws that are still too long; the cover screws' holes go on below the heat-set inserts to 9 mm; the board goes in USB-C end first | assembling the first light: M2 × 6 screws stood on the bottom of their holes and left the module loose, M3 × 10 stood 3 mm proud of the cover, and the board only goes in at an angle with its socket first |
+| 2026-12-15 | Firmware: away mode is a deep sleep with a look every two minutes (`away_poll`), on the cell only and only while the hub says `away` with nothing wrong; the light leaves the broker quietly and stays `online`, and after three looks without the hub's state it stays awake and blinks yellow | holding the Wi-Fi connection through the 14 hours nobody is in the office is the largest item left in the energy budget. The sign's picture and the access point are kept in RTC memory, so a look neither refreshes the panel nor scans all channels |
+| 2026-12-15 | Firmware: updates over the air – `ota` fetches the release's image for the light's own board (`doormutex-firmware-<board>.bin`, no version in the name, so `releases/latest/download/…` works); the board is part of every image's project name and an image for another board is refused; releases carry the images, built by `packaging/firmware.sh` and covered by the signed checksums | a breadboard image on a PCB would connect, be confirmed by the hub's first state and then run with the wrong fuel gauge and LED supply – the rollback does not catch that |

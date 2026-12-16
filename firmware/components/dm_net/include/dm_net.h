@@ -49,9 +49,25 @@ esp_err_t dm_net_publish(const char *topic, const char *payload, size_t len, boo
 
 bool dm_net_connected(void);
 
-// dm_net_stop says goodbye – "offline" on the light's own topic, as its
-// Last Will would – and switches MQTT and Wi-Fi off, before deep sleep.
-void dm_net_stop(void);
+// dm_net_stop switches MQTT and Wi-Fi off, before deep sleep. goodbye: say
+// "offline" on the light's own topic first, as its Last Will would – for a
+// light that is gone until someone charges it. Without it the light leaves
+// quietly and stays "online": asleep in away mode it is back in a moment.
+void dm_net_stop(bool goodbye);
+
+// Where the light was connected, kept across a sleep in away mode: with it
+// the next connection goes straight to that access point and channel
+// instead of scanning all of them, which is most of the time awake. Good
+// for one attempt – if it fails, the light scans as usual.
+typedef struct {
+    bool valid;
+    uint8_t channel;
+    uint8_t bssid[6];
+} dm_net_hint_t;
+
+// dm_net_set_hint: before dm_net_start. dm_net_get_hint: false while not connected.
+void dm_net_set_hint(const dm_net_hint_t *hint);
+bool dm_net_get_hint(dm_net_hint_t *hint);
 
 // dm_net_kick restarts the Wi-Fi connection – the connection watchdog's
 // first remedy when the light stays offline although it keeps retrying.

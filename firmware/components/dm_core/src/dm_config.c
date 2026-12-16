@@ -6,12 +6,12 @@
 #include <string.h>
 
 const char *const dm_config_keys[] = {
-    "mqtt_url", "mqtt_user", "mqtt_pass", "profile", "base_topic", "discovery_prefix", "ntp", "brightness",
+    "mqtt_url", "mqtt_user", "mqtt_pass", "profile", "base_topic", "discovery_prefix", "ntp", "brightness", "away_poll",
 };
 const size_t dm_config_key_count = sizeof(dm_config_keys) / sizeof(dm_config_keys[0]);
 // NVS keys are at most 15 characters, so the long ones get a short name.
 const char *const dm_config_nvs_keys[] = {
-    "mqtt_url", "mqtt_user", "mqtt_pass", "profile", "base_topic", "disc_prefix", "ntp", "brightness",
+    "mqtt_url", "mqtt_user", "mqtt_pass", "profile", "base_topic", "disc_prefix", "ntp", "brightness", "away_poll",
 };
 _Static_assert(sizeof(dm_config_nvs_keys) == sizeof(dm_config_keys), "one NVS key per setting");
 
@@ -23,6 +23,7 @@ void dm_config_defaults(dm_config_t *c)
     strcpy(c->discovery_prefix, "homeassistant");
     strcpy(c->ntp, "pool.ntp.org");
     c->brightness = 40;
+    c->away_poll_s = 120;
 }
 
 static bool has_prefix(const char *s, const char *p)
@@ -96,6 +97,19 @@ int dm_config_set(dm_config_t *c, const char *key, const char *value)
         c->brightness = (uint8_t)v;
         return DM_CONFIG_OK;
     }
+    if (strcmp(key, "away_poll") == 0) {
+        if (reset) {
+            c->away_poll_s = def.away_poll_s;
+            return DM_CONFIG_OK;
+        }
+        char *end;
+        long v = strtol(value, &end, 10);
+        if (*end != '\0' || (v != 0 && (v < DM_AWAY_POLL_MIN || v > DM_AWAY_POLL_MAX))) {
+            return DM_CONFIG_INVALID;
+        }
+        c->away_poll_s = (uint16_t)v;
+        return DM_CONFIG_OK;
+    }
     return DM_CONFIG_UNKNOWN_KEY;
 }
 
@@ -123,6 +137,9 @@ int dm_config_get(const dm_config_t *c, const char *key, bool mask, char *out, s
         v = c->ntp;
     } else if (strcmp(key, "brightness") == 0) {
         snprintf(out, cap, "%u", c->brightness);
+        return DM_CONFIG_OK;
+    } else if (strcmp(key, "away_poll") == 0) {
+        snprintf(out, cap, "%u", c->away_poll_s);
         return DM_CONFIG_OK;
     } else {
         return DM_CONFIG_UNKNOWN_KEY;
@@ -169,6 +186,12 @@ void dm_console_parse(const char *line, dm_cmd_t *cmd)
     } else if (strcmp(buf, "lamps") == 0) {
         cmd->kind = DM_CMD_LAMPS;
         snprintf(cmd->key, sizeof(cmd->key), "%s", rest != NULL ? rest : "");
+    } else if (strcmp(buf, "nap") == 0) {
+        cmd->kind = DM_CMD_NAP;
+        snprintf(cmd->key, sizeof(cmd->key), "%s", rest != NULL ? rest : "");
+    } else if (strcmp(buf, "ota") == 0) {
+        cmd->kind = DM_CMD_OTA;
+        snprintf(cmd->value, sizeof(cmd->value), "%s", rest != NULL ? rest : "");
     } else if (strcmp(buf, "set") == 0 && rest != NULL && *rest != '\0') {
         // set KEY [VALUE…] – the value is the rest of the line (may contain
         // spaces, e.g. a password); no value resets the key.
@@ -215,4 +238,14 @@ int dm_lamps_parse(const char *arg)
         }
     }
     return mask;
+}
+
+int dm_nap_parse(const char *arg)
+{
+    if (arg == NULL || arg[0] == '\0') {
+        return DM_NAP_DEFAULT_S;
+    }
+    char *end;
+    long v = strtol(arg, &end, 10);
+    return *end != '\0' || v < 5 || v > 3600 ? -1 : (int)v;
 }
