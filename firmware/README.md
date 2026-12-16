@@ -106,7 +106,7 @@ Kept free: 4, 5, 8, 9, 15 (strapping; 8 is the DevKit's RGB LED, 9 the BOOT butt
 
 ## Setup
 
-1. **Flash and Wi-Fi in the browser:** ESP Web Tools flashes over USB (Chrome/Edge) and hands over the Wi-Fi credentials via Improv. The flasher page for doormutex.org is written ([doormutex-site#15](https://github.com/padalton/doormutex-site/pull/15)) and goes online with the first release that carries firmware images; it has not flashed a board yet. Until then, `idf.py flash` or `esptool` and Improv from [ESP Web Tools' test page](https://web.esphome.io/) work.
+1. **Flash and Wi-Fi in the browser:** ESP Web Tools flashes over USB (Chrome/Edge) and hands over the Wi-Fi credentials via Improv. The flasher page is at **[doormutex.org/flash](https://doormutex.org/flash/)**: one button per board, the firmware of the latest release. A light that is set up keeps its settings unless you ask the dialog to erase it. `idf.py flash` or `esptool` and Improv from [ESP Web Tools' test page](https://web.esphome.io/) work as well.
 2. **MQTT and profile on the console** – the same USB port, any serial terminal (`idf.py monitor`, `picocom /dev/ttyACM0`):
 
    ```
@@ -266,7 +266,7 @@ The light must be awake to hear the command: in away mode it sleeps – plug in 
 | Battery-empty shutdown | 🔨 written, host-tested logic and picture – not run on a board yet |
 | Away mode / deep sleep | ✅ on the PCB, on the cell: asleep 31 s after `away`, a look every 2 min, awake at the first look after the status changed; back at the hub 1.5 s after waking, sign untouched. Open: a whole night, a hub that does not answer, what a look costs |
 | Info button | ⏳ TODO – today it only wakes the light: from the sleep of an empty cell, and in away mode for a look at once; `show` on the console prints its state |
-| ESP Web Tools manifest + flasher page | 🔨 written for doormutex.org ([doormutex-site#15](https://github.com/padalton/doormutex-site/pull/15)): the page builds and the dialog opens; no board flashed with it yet. Online with the first release that carries firmware images |
+| ESP Web Tools manifest + flasher page | ✅ [doormutex.org/flash](https://doormutex.org/flash/), with 0.4.0. On a preview of the page a PCB v1 was flashed twice: the settings survived, and the dialog offered the update for a light it recognised. Open: a board that was never flashed (BOOT/RESET, erase, Wi-Fi in the dialog), the DevKit's button, other browsers than a Chromium on Linux |
 | PCB v1: pins, MAX17055 driver, LED supply from SYS and the rest | 🔨 in `sdkconfig.defaults.pcb` and the code, built in CI – to be tried on the board; [the list](../hardware/README.md#before-the-firmware-runs-on-it) says what is left |
 
 ### Known issues
