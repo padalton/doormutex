@@ -140,9 +140,32 @@ release:
     # flasher takes that file with -boot.bin and otadata.bin at build time.
     - glob: build/doormutex-firmware-*.bin
 
+# Release notes: the changes by part of the project, without merges and
+# without what a user of a release does not see (docs, CI). A few sentences
+# on what is new go on top by hand, see RELEASING.md.
 changelog:
   sort: asc
   filters:
     exclude:
-      - "^docs:"
-      - "^ci:"
+      - "^Merge "
+      - "(?i)^docs:"
+      - "(?i)^decision log:"
+      - "(?i)^ci[:,]"
+  groups:
+    - title: Hub and web app
+      regexp: '(?i)^(hub|web|api|engine)\b.*$'
+      order: 0
+    - title: Companion, Plasma widget and Stream Deck
+      regexp: '(?i)^(companion|plasmoid|widget|stream deck)\b.*$'
+      order: 1
+    - title: Firmware
+      regexp: '(?i)^firmware\b.*$'
+      order: 2
+    - title: Board and enclosure
+      regexp: '(?i)^(hardware|pcb|enclosure)\b.*$'
+      order: 3
+    - title: Releases and packages
+      regexp: '(?i)^(release|packaging)\b.*$'
+      order: 4
+    - title: Other changes
+      order: 999

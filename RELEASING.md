@@ -12,6 +12,8 @@ git push origin v0.1.0
 
 A tag with a suffix (`v0.2.0-rc1`) becomes a *pre-release* and is not pushed to the AUR.
 
+**Release notes.** GoReleaser writes the list of changes, grouped by part of the project, without merges, docs and CI ([`.goreleaser.yaml`](.goreleaser.yaml)). Once the release is there, put a few sentences on top that say what is new for someone who uses it, and name every vulnerability the release fixes: `gh release edit vX.Y.Z --notes-file notes.md`, or the release's edit page.
+
 ## What CI does
 
 | Workflow | Result |
