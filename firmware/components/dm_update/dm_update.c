@@ -146,6 +146,7 @@ static void update_task(void *arg)
     atomic_store(&u.installed, true);
     set_status("installed %s, restarting", desc.version);
 out:
+    ESP_LOGI(TAG, "stack: %u bytes never used", (unsigned)uxTaskGetStackHighWaterMark(NULL));
     atomic_store(&u.running, false);
     if (u.on_change) {
         u.on_change();

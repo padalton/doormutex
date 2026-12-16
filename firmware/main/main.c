@@ -275,12 +275,22 @@ static void status(char *out, size_t cap)
     }
     char update[96];
     dm_update_status(update, sizeof(update));
+    // Stack each task never used so far, in bytes: the smallest it has been.
+    char stacks[112] = "";
+    static const char *const tasks[] = {"main", "serial", "eink", "mqtt_task", "sys_evt", "esp_timer"};
+    for (size_t i = 0, n = 0; i < sizeof(tasks) / sizeof(tasks[0]) && n < sizeof(stacks); i++) {
+        TaskHandle_t h = xTaskGetHandle(tasks[i]);
+        if (h != NULL) {
+            n += (size_t)snprintf(stacks + n, sizeof(stacks) - n, "%s%s %u", n ? ", " : "", tasks[i],
+                                  (unsigned)uxTaskGetStackHighWaterMark(h));
+        }
+    }
     snprintf(out, cap,
              "board      %s\nlight      %s\nambient    %s -> brightness %.0f %%\nbattery    %s%s%s%s\neink       %s\n"
-             "%supdate     %s\nrestart    %s\n",
+             "%supdate     %s\nrestart    %s\nstack free %s\n",
              board, dm_light_name(dm_lights_current()), lux, (double)(live.brightness * 100.0f), bat,
              pw.usb ? ", USB" : "", pw.charging ? ", charging" : "",
-             pw.charger_fault ? ", charger fault (CHG flashes)" : "", dm_eink_status(), info, update, restart);
+             pw.charger_fault ? ", charger fault (CHG flashes)" : "", dm_eink_status(), info, update, restart, stacks);
 }
 
 // ---- main loop
@@ -592,12 +602,17 @@ static void run(bool net_started, bool looking, const nap_note_t *woke)
         dm_away_action_t act = dm_away_step(&ac, &away, &ai);
         announce_due = announce_due || announce;
         bool announced = false;
-        if (announce_due && link.connected && !away.looking) {
+        // Just connected, the hub's retained state on its way: a report now
+        // would say "booting" and be followed by the real one at once – a
+        // fault that flickers in Home Assistant at every start and every
+        // look that ends awake. Wait for the state, or for the grace period.
+        bool settled = fault != DM_FAULT_BOOTING;
+        if (announce_due && link.connected && !away.looking && settled) {
             publish_discovery();
             announce_due = false;
             announced = true;
         }
-        if (link.connected && !away.looking && (announced || changed || link.now_ms >= next_telemetry)) {
+        if (link.connected && !away.looking && settled && (announced || changed || link.now_ms >= next_telemetry)) {
             publish_telemetry(dm_light_name(light), dm_fault_name(fault), &pw, lux, 0);
             next_telemetry = link.now_ms + CONFIG_DM_TELEMETRY_INTERVAL_S * 1000LL;
         }

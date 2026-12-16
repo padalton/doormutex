@@ -84,9 +84,19 @@ static struct {
     size_t line_len;
 } s;
 
+// The driver's transmit buffer takes 256 bytes; a longer write is dropped
+// as a whole. So long texts go in pieces, each waiting for room.
 static void out_bytes(const void *b, size_t n)
 {
-    usb_serial_jtag_write_bytes(b, n, pdMS_TO_TICKS(100));
+    const uint8_t *p = b;
+    while (n > 0) {
+        size_t chunk = n < 128 ? n : 128;
+        if (usb_serial_jtag_write_bytes(p, chunk, pdMS_TO_TICKS(100)) <= 0) {
+            return; // nobody reads: don't hold the console task up
+        }
+        p += chunk;
+        n -= chunk;
+    }
 }
 
 static void out(const char *text)
@@ -180,7 +190,7 @@ static void print_settings(void)
                                       : "not configured (use ESP Web Tools / Improv)");
     out(buf);
     if (s.sc.on_status) {
-        char st[512];
+        char st[640];
         s.sc.on_status(st, sizeof(st));
         out(st);
     }
@@ -344,7 +354,8 @@ esp_err_t dm_serial_start(dm_config_t *cfg, const dm_serial_cfg_t *sc)
     // Logs and printf now go through the driver too, so they don't fight
     // with Improv frames for the hardware FIFO.
     usb_serial_jtag_vfs_use_driver();
-    if (xTaskCreate(serial_task, "serial", 4096, NULL, 5, NULL) != pdPASS) {
+    // `show` needs about 4 kB: its texts and printf with floats.
+    if (xTaskCreate(serial_task, "serial", 6144, NULL, 5, NULL) != pdPASS) {
         return ESP_ERR_NO_MEM;
     }
     return ESP_OK;

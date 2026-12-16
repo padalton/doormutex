@@ -25,6 +25,12 @@ CONFIG_USJ_NO_AUTO_LS_ON_CONNECTION=y
 # Keep the MAC/baseband powered in light sleep, so the connection survives.
 CONFIG_ESP_PHY_MAC_BB_PD=n
 
+# The main task runs the loop in main.c: JSON for telemetry, printf with
+# floats, MQTT publish. 3584 bytes (the default) left less than an
+# interrupt frame free at the deepest point – a stack protection fault on
+# some starts. `show` on the console prints what each task has left.
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=6144
+
 # Fewer log lines, smaller image.
 CONFIG_LOG_DEFAULT_LEVEL_INFO=y
 CONFIG_COMPILER_OPTIMIZATION_SIZE=y
