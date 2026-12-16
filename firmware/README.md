@@ -2,7 +2,7 @@
 
 ESP-IDF (C) for the ESP32-C6 traffic light. **Smart hub, dumb light:** the hub publishes the state with the lamp pattern via MQTT; the light shows it, reports battery and signal, and blinks yellow by itself when it can't trust the hub any more.
 
-> **Status: runs on the breadboard and on PCB v1.** LEDs, e-ink, light sensor, Wi-Fi, MQTT, the hub's state, fuel gauge, charger status and Home Assistant work on an ESP32-C6-DevKitC-1 ([breadboard prototype](../docs/breadboard.md)) and on the first [PCB v1](../hardware/README.md#bring-up-of-the-first-board) (2026-12-15). [Away mode](#away-mode) and [updates over the air](#updates-over-the-air) are written, built and host-tested, like the battery-empty shutdown – none of the three has run on a board yet. What's real and what's stubbed is listed [below](#status).
+> **Status: runs on the breadboard and on PCB v1.** LEDs, e-ink, light sensor, Wi-Fi, MQTT, the hub's state, fuel gauge, charger status and Home Assistant work on an ESP32-C6-DevKitC-1 ([breadboard prototype](../docs/breadboard.md)) and on the first [PCB v1](../hardware/README.md#bring-up-of-the-first-board) (2026-12-15). [Away mode](#away-mode) and [updates over the air](#updates-over-the-air) are new: on the PCB (2026-12-16) the light slept through a locked screen on its cell and was back 18 s after the unlock; it updated itself over Wi-Fi in 12 s, refused the other board's image, and went back to the old firmware after an update that never heard from the hub. A night in away mode, a download from GitHub's release page (the tests used another HTTPS server), and the battery-empty shutdown have not run on a board yet. What's real and what's stubbed is listed [below](#status).
 
 ## Layout
 
@@ -57,7 +57,7 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e IDF_COMPONENT_MANAGER=0 \
   idf.py set-target esp32c6 build
 ```
 
-**Both boards in one go**, as the release and CI build them – [`packaging/firmware.sh`](../packaging/firmware.sh) runs that image on a copy of `firmware/` and writes four files to `build/` at the top of the repository:
+**Both boards in one go**, as the release and CI build them – [`packaging/firmware.sh`](../packaging/firmware.sh) runs that image on a copy of `firmware/` and writes its files to `build/` at the top of the repository:
 
 ```bash
 packaging/firmware.sh 0.4.0   # the version the images report
@@ -66,9 +66,13 @@ packaging/firmware.sh 0.4.0   # the version the images report
 | File | |
 |---|---|
 | `doormutex-firmware-pcb-v1.bin`, `doormutex-firmware-devkit.bin` | the app alone – what an update over the air downloads |
-| `doormutex-firmware-pcb-v1-merged.bin`, `doormutex-firmware-devkit-merged.bin` | bootloader, partition table and app in one image for offset 0 – for a first flash |
+| `doormutex-firmware-pcb-v1-merged.bin`, `doormutex-firmware-devkit-merged.bin` | bootloader, partition table and app in one image for offset 0 – for a first flash with `esptool`. It covers the settings (NVS, at 0x9000) with blank flash: a light that was set up forgets its Wi-Fi and MQTT |
+| `doormutex-firmware-pcb-v1-boot.bin`, `doormutex-firmware-devkit-boot.bin` | bootloader and partition table alone, for offset 0 – ends where the settings begin |
+| `doormutex-firmware-otadata.bin` | blank OTA data for offset 0xf000, the same for every board: start the app in the first slot |
 
-Every [release](https://github.com/padalton/doormutex/releases) from 0.4.0 on has these four files, covered by its signed `checksums.txt`; CI builds them for every change (*Actions → Firmware → doormutex-firmware*). Flash a merged image from the host with `esptool` (`pip install esptool`):
+The [web flasher](#setup) writes three parts – boot at 0, otadata at 0xf000, the app at 0x20000 – so that a light keeps its settings unless you ask it to erase them. With `esptool`: `write_flash 0x0 …-boot.bin 0xf000 doormutex-firmware-otadata.bin 0x20000 doormutex-firmware-pcb-v1.bin`. The script stops if the partition table moves one of these three addresses; the flasher page has them in its configuration.
+
+Every [release](https://github.com/padalton/doormutex/releases) from 0.4.0 on has these files, covered by its signed `checksums.txt`; CI builds them for every change (*Actions → Firmware → doormutex-firmware*). Flash a merged image from the host with `esptool` (`pip install esptool`):
 
 ```bash
 esptool.py --chip esp32c6 write_flash 0x0 build/doormutex-firmware-pcb-v1-merged.bin
@@ -115,7 +119,7 @@ Kept free: 4, 5, 8, 9, 15 (strapping; 8 is the DevKit's RGB LED, 9 the BOOT butt
 
    | Command | |
    |---|---|
-   | `show` | device ID, Wi-Fi, live values (lamp, ambient light and brightness, battery, e-ink panel), settings (password masked) |
+   | `show` | device ID, Wi-Fi, live values (lamp, ambient light and brightness, battery, e-ink panel, the update's status, the last restart), how much stack each task never used (`stack free`, in bytes – a small number is a crash waiting for its moment), settings (password masked) |
    | `set KEY VALUE` | `mqtt_url` (`mqtt://`, `mqtts://`, `ws://`, `wss://`), `mqtt_user`, `mqtt_pass`, `profile`, `base_topic` (default `doormutex`), `discovery_prefix` (`homeassistant`), `ntp` (`pool.ntp.org`), `brightness` (1–100, default 40), `away_poll` (seconds asleep between two looks in [away mode](#away-mode): 30–3600, default 120; 0 = stay connected). No value = default. Applies after `restart` |
    | `identify` | lamps cycle red → yellow → green |
    | `lamps ryg`, `lamps all`, `lamps off` | test: the chosen lamps at full brightness with their per-lamp levels (no dimming or compensation) for five minutes – to balance the colours and to measure the LED currents |
@@ -194,7 +198,7 @@ The [ESPHome variant](#esphome-mains-power) has the same built in: `reboot_timeo
 | Mode | Behaviour | Status |
 |---|---|---|
 | Active | Wi-Fi modem sleep (listen interval 3 beacons), automatic light sleep, permanent MQTT; LEDC keeps running in light sleep on the RC_FAST clock (`LEDC_SLEEP_MODE_KEEP_ALIVE`) | runs on the cell; first measurement about 9–10 mA at 4.0 V with one lamp lit ([power logger](../docs/breadboard.md#power-logger-ina228)). Not measured in detail yet |
-| Away (the hub says `away`) | on the cell: lamps off, deep sleep, a look every 2 min – see [away mode](#away-mode) | written and host-tested; not run on a board yet. Needs the charger's PGOOD pin |
+| Away (the hub says `away`) | on the cell: lamps off, deep sleep, a look every 2 min – see [away mode](#away-mode) | on the PCB, on the cell: asleep 31 s after the hub's `away`, awake at the second look. Not run for hours yet. Needs the charger's PGOOD pin |
 | Battery empty | on the cell alone and below 3.3 V (ten seconds in a row, and before Wi-Fi comes up after a start): an empty battery on the e-ink, MQTT `offline`, deep sleep. Awake again every 30 min, on the INFO button or when the fuel gauge's alert sees a charger lift the cell (PCB); the light starts with USB power or once the cell is back above 3.6 V | written and host-tested; not run on a board yet. Needs the charger's PGOOD pin, and never triggers while a computer is on the chip's USB port |
 | USB | no saving needed; the cell is charged or held | reported via PGOOD |
 
@@ -220,7 +224,7 @@ While the hub's status is `away` the lamps are dark anyway. On the cell the ligh
 
 `set away_poll 600` on the console makes the looks rarer (30–3600 s), `set away_poll 0` keeps the light connected as before. The 30 s, the 20 s and the three looks are in `menuconfig → doormutex → Away mode`. What the light needs across the sleep – what the sign shows, the access point, the count of missed looks – lives in RTC memory.
 
-Not measured yet: what a look costs. The estimate in the [energy budget](../README.md#energy-budget) (5–20 mAh per day) is from before the prototype.
+On the PCB (2026-12-16): with the test command `nap` on USB, the light has its address and the hub's state 1.5 s after waking, the sign is not refreshed, and the broker sees neither `offline` nor a Last Will. On the cell, with the screen locked for four minutes: asleep 31 s after the hub's `away`, one look that went back to sleep, and awake with the red lamp at the next one, 18 s after the unlock; Home Assistant showed *Sleeping* and never *unavailable*. Not run yet: hours in away mode with its reports every five minutes, and a hub that does not answer. Not measured yet: what a look costs – the estimate in the [energy budget](../README.md#energy-budget) (5–20 mAh per day) is from before the prototype.
 
 ### Updates over the air
 
@@ -254,12 +258,13 @@ The light must be awake to hear the command: in away mode it sleeps – plug in 
 | MAX17048, charger pins | ✅ on the breadboard (stage 2): battery level, voltage, charging and USB power in Home Assistant |
 | MAX17055 (PCB): EZ configuration after a reset of the gauge, voltage, charge, current; charging from the current; CHG flashing as a charger fault | 🔨 written from the data sheet, host-tested arithmetic, builds – not run on a board yet |
 | OTA rollback confirmation | ✅ the first state from the hub marks the image valid |
-| OTA download (`ota`) | 🔨 written, host-tested where the image comes from, builds – not run on a board yet |
+| OTA download (`ota`) | ✅ on the PCB, from an HTTPS server in the home network: 1.2 MB downloaded, installed and running 12 s after the command; the other board's image refused; the same image again: `up to date`; a missing image and a plain `http://` address refused with their reason. Open: a download from GitHub's releases with their redirects – the first release with firmware images is 0.4.0 |
+| OTA rollback | ✅ on the PCB: a test image that never confirms itself was installed, refused to `nap` while on trial, and after a restart the bootloader started the firmware of before, which reports `rolled back from …` |
 | E-ink (SSD1681) | ✅ on the breadboard: own driver from the datasheet, full refresh (~1.4 s) per new frame, panel in deep sleep between; partial refresh TODO |
 | Battery on the e-ink sign | ✅ host-tested and on the breadboard (stage 2): the light draws its battery (level, bolt while charging, percentage) into the hub's footer, pixel for pixel like the hub's renderer – the pieces are generated from it (`hub/internal/eink/battery_c_test.go`), the host tests compare with frames the hub rendered. Redrawn only when the battery appears or disappears, charging starts or stops, or the percentage moves by 5 points |
 | Light sensor (VEML7700) → brightness | ✅ on the breadboard: auto range, power-saving mode, brightness follows the room (below) |
 | Battery-empty shutdown | 🔨 written, host-tested logic and picture – not run on a board yet |
-| Away mode / deep sleep | 🔨 written, host-tested decision, builds – not run on a board yet |
+| Away mode / deep sleep | ✅ on the PCB, on the cell: asleep 31 s after `away`, a look every 2 min, awake at the first look after the status changed; back at the hub 1.5 s after waking, sign untouched. Open: a whole night, a hub that does not answer, what a look costs |
 | Info button | ⏳ TODO – today it only wakes the light: from the sleep of an empty cell, and in away mode for a look at once; `show` on the console prints its state |
 | ESP Web Tools manifest + flasher page | 🔨 written for doormutex.org ([doormutex-site#15](https://github.com/padalton/doormutex-site/pull/15)): the page builds and the dialog opens; no board flashed with it yet. Online with the first release that carries firmware images |
 | PCB v1: pins, MAX17055 driver, LED supply from SYS and the rest | 🔨 in `sdkconfig.defaults.pcb` and the code, built in CI – to be tried on the board; [the list](../hardware/README.md#before-the-firmware-runs-on-it) says what is left |

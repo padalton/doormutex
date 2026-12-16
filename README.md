@@ -594,7 +594,7 @@ At small quantities the fixed costs per order dominate: setup fee, ~$3 per "exte
 
 **ESP-IDF in C.** Battery operation with a permanent connection needs automatic light sleep and fine control over Wi-Fi power save, which ESPHome can't do. For mains-powered builds there is an [ESPHome example config](firmware/esphome/doormutex-mains.yaml).
 
-**Status:** [`firmware/`](firmware/README.md) runs on the breadboard, on USB (stage 1) and on the cell (stage 2): LEDs with the hub's StVO phases, e-ink sign, light sensor brightness, Wi-Fi/MQTT with a connection watchdog, Improv, console, fuel gauge and charger status, and the light's own device in Home Assistant. Written and host-tested, but not yet run on a board: [away mode](firmware/README.md#away-mode), [updates over the air](firmware/README.md#updates-over-the-air) and the "battery empty" shutdown. Still to do: the info button. In the table, *Active* and *USB* run today.
+**Status:** [`firmware/`](firmware/README.md) runs on the breadboard, on USB (stage 1) and on the cell (stage 2): LEDs with the hub's StVO phases, e-ink sign, light sensor brightness, Wi-Fi/MQTT with a connection watchdog, Improv, console, fuel gauge and charger status, and the light's own device in Home Assistant. New, and on a board only in parts so far: [away mode](firmware/README.md#away-mode) (ran on the cell through a locked screen, not through a night yet), [updates over the air](firmware/README.md#updates-over-the-air) (download, refusals and rollback ran, from a server at home – not from GitHub's releases yet) and the "battery empty" shutdown (not run). Still to do: the info button. In the table, *Active* and *USB* run today.
 
 | Mode | When | Behaviour |
 |---|---|---|
@@ -711,7 +711,7 @@ In repositories of their own: the project homepage [doormutex-site](https://gith
   - AUR package [`doormutex-companion-bin`](packaging/aur/) from the release files: the workflow is ready, but the package is **not on the AUR yet**: the AUR has paused the registration of new accounts (as of 2026-12-03), and the release job skips the upload until there is an account with a key
   - widget as `.plasmoid` for the [KDE Store](https://store.kde.org/p/2380911) ✅ (release asset; the upload stays manual)
   - Stream Deck plugin package ✅ (release asset, built on every pull request)
-  - firmware: host tests, ESP-IDF build for both boards and a check of the ESPHome config ✅; from 0.4.0 on every release carries the images – one per board for updates over the air, one merged for a first flash ([`packaging/firmware.sh`](packaging/firmware.sh)). The web flasher is still to come
+  - firmware: host tests, ESP-IDF build for both boards and a check of the ESPHome config ✅; from 0.4.0 on every release carries the images – per board the app for updates over the air, one merged image for a first flash, and the parts the web flasher writes ([`packaging/firmware.sh`](packaging/firmware.sh)). The web flasher is still to come
   - enclosure: STL for every part, preview images and the collision check for both builds ✅
   - PCB: schematic, layout and production files come from the scripts in [`hardware/tools/`](hardware/tools/), run locally – not in CI yet
   - licences: `reuse lint` ✅, third-party notices match the dependencies ✅
