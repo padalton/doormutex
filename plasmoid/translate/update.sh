@@ -15,10 +15,14 @@ if [ "${1:-}" != compile ]; then
 		--package-name=doormutex-plasmoid --msgid-bugs-address=https://github.com/padalton/doormutex/issues \
 		--sort-by-file --add-location=file -o template.pot ../package/contents/ui/*.qml
 	# Stable between runs, and a header with our licence instead of xgettext's placeholder.
+	# The header's SPDX lines are template.pot's, not this script's: newer versions of the
+	# reuse tool read them as this file's own and trip over the quote, hence the markers.
+	# REUSE-IgnoreStart
 	sed -i -e '/^"POT-Creation-Date:/d' -e '1,4c\
 # Strings of the DoorMutex Plasma widget – copy to <lang>.po to translate.\
 # SPDX-FileCopyrightText: 2026 The DoorMutex contributors\
 # SPDX-License-Identifier: Apache-2.0' template.pot
+	# REUSE-IgnoreEnd
 	for po in *.po; do
 		[ -e "$po" ] || continue
 		msgmerge --quiet --update --backup=none --no-fuzzy-matching --add-location=file "$po" template.pot
