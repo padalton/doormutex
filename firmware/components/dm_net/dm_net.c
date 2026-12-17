@@ -5,6 +5,7 @@
 #include <string.h>
 #include <time.h>
 
+#include "esp_attr.h"
 #include "esp_check.h"
 #include "esp_crt_bundle.h"
 #include "esp_event.h"
@@ -15,6 +16,7 @@
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/event_groups.h"
+#include "lwip/priv/tcp_priv.h"
 #include "mqtt_client.h"
 
 static const char *TAG = "net";
@@ -26,6 +28,17 @@ static const char *TAG = "net";
 // Wi-Fi listen interval in beacons while power saving: the radio wakes for
 // every third beacon (~300 ms) – a state change still arrives within ~1 s.
 #define LISTEN_INTERVAL 3
+// How long the light waits for the broker to acknowledge its goodbye.
+#define LEAVE_WAIT_MS 2000
+// How the last goodbye went, kept across the deep sleep that follows it:
+// the console is gone by then, so the next start says it.
+#define LEAVE_MAGIC 0x6c656176u
+static RTC_NOINIT_ATTR struct {
+    uint32_t magic;
+    uint16_t stop_ms; // esp_mqtt_client_stop(): DISCONNECT written, socket closed
+    uint16_t ack_ms;  // until the broker's TCP had acknowledged everything
+    bool acked;
+} leave_note;
 
 static struct {
     EventGroupHandle_t events;
@@ -291,6 +304,12 @@ static void on_mqtt(void *arg, esp_event_base_t base, int32_t id, void *data)
     switch ((esp_mqtt_event_id_t)id) {
     case MQTT_EVENT_CONNECTED:
         ESP_LOGI(TAG, "MQTT connected");
+        if (leave_note.magic == LEAVE_MAGIC) {
+            // Said here and not at the start: by now the USB console is back.
+            leave_note.magic = 0;
+            ESP_LOGI(TAG, "the goodbye before this start: stop %u ms, %s after %u ms", leave_note.stop_ms,
+                     leave_note.acked ? "acknowledged" : "NOT acknowledged", leave_note.ack_ms);
+        }
         esp_mqtt_client_publish(n.mqtt, n.topics.online, "online", 0, 1, 1);
         esp_mqtt_client_subscribe(n.mqtt, n.topics.state, 1);
         esp_mqtt_client_subscribe(n.mqtt, n.topics.hub_online, 1);
@@ -397,8 +416,44 @@ bool dm_net_connected(void)
     return n.wifi_up && n.mqtt_up;
 }
 
+// Runs in lwIP's thread: is there a TCP connection with bytes, or its FIN,
+// that the other side has not acknowledged?
+static esp_err_t tcp_unacked(void *ctx)
+{
+    bool *pending = ctx;
+    *pending = false;
+    for (struct tcp_pcb *p = tcp_active_pcbs; p != NULL; p = p->next) {
+        if (p->unsent != NULL || p->unacked != NULL) {
+            *pending = true;
+        }
+    }
+    return ESP_OK;
+}
+
+// The MQTT client has written its DISCONNECT and closed the socket; that is
+// not the same as the broker having it. Wi-Fi off too early and the broker
+// keeps a dead connection – and publishes the Last Will one and a half
+// keepalives later, while the light sleeps: "unavailable" in Home Assistant
+// until the next look. So wait until the broker's TCP has acknowledged
+// everything. On the PCB that takes 5 to 10 ms as a rule, and 1 to 1.5 s
+// (counted from the stop) in something like one goodbye in ten – with a
+// fixed wait of 50 ms, and of 500 ms, those were the lost ones. Keeping the
+// radio out of power save for the goodbye did not make them rarer.
+static bool wait_for_tcp(int max_ms, int *took_ms)
+{
+    int64_t start = esp_timer_get_time();
+    bool pending = true;
+    while (esp_netif_tcpip_exec(tcp_unacked, &pending) == ESP_OK && pending &&
+           esp_timer_get_time() - start < (int64_t)max_ms * 1000) {
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+    *took_ms = (int)((esp_timer_get_time() - start) / 1000);
+    return !pending;
+}
+
 void dm_net_stop(bool goodbye)
 {
+    int stop_ms = 0;
     n.want_connection = false;
     esp_timer_stop(n.retry);
     if (n.mqtt != NULL) {
@@ -411,10 +466,24 @@ void dm_net_stop(bool goodbye)
             vTaskDelay(pdMS_TO_TICKS(goodbye ? 500 : 150));
         }
         if (atomic_load(&mqtt_started)) {
+            int64_t t = esp_timer_get_time();
             esp_mqtt_client_stop(n.mqtt);
+            stop_ms = (int)((esp_timer_get_time() - t) / 1000);
         }
     }
-    vTaskDelay(pdMS_TO_TICKS(50)); // the DISCONNECT on its way
+    if (n.wifi_up) {
+        int ack_ms;
+        bool acked = wait_for_tcp(LEAVE_WAIT_MS, &ack_ms);
+        leave_note.magic = LEAVE_MAGIC;
+        leave_note.stop_ms = (uint16_t)stop_ms;
+        leave_note.ack_ms = (uint16_t)ack_ms;
+        leave_note.acked = acked;
+        if (acked) {
+            ESP_LOGI(TAG, "left the broker: stop %d ms, acknowledged after %d ms", stop_ms, ack_ms);
+        } else {
+            ESP_LOGW(TAG, "left the broker: stop %d ms, not acknowledged within %d ms", stop_ms, ack_ms);
+        }
+    }
     esp_wifi_stop();
 }
 
