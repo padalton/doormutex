@@ -30,3 +30,12 @@ path = ["docs/images/oshwa-AT000010*.svg"]
 precedence = "override"
 SPDX-FileCopyrightText = "Open Source Hardware Association"
 SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+# The same mark as a KiCad footprint for the board, unchanged from
+# https://github.com/oshwa/certification-mark (eda/kicad), which names no
+# licence but the agreement above.
+[[annotations]]
+path = ["hardware/lib/oshwa.pretty/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "Open Source Hardware Association"
+SPDX-License-Identifier = "LicenseRef-OSHWA-Certification-Mark"
