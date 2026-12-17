@@ -270,6 +270,13 @@ static void dispatch(const char *topic, const uint8_t *data, size_t len)
         if (n.cb.on_cmd) {
             n.cb.on_cmd((const char *)data, len);
         }
+    } else {
+        // <set>/<key>. Empty: a retained value that was cleared, by the
+        // light itself as a rule.
+        size_t sl = strlen(n.topics.set);
+        if (strncmp(topic, n.topics.set, sl) == 0 && topic[sl] == '/' && len > 0 && n.cb.on_set) {
+            n.cb.on_set(topic + sl + 1, (const char *)data, len);
+        }
     }
 }
 
@@ -311,6 +318,11 @@ static void on_mqtt(void *arg, esp_event_base_t base, int32_t id, void *data)
                      leave_note.acked ? "acknowledged" : "NOT acknowledged", leave_note.ack_ms);
         }
         esp_mqtt_client_publish(n.mqtt, n.topics.online, "online", 0, 1, 1);
+        // The settings first: a value that waited for a sleeping light is
+        // there before the state that may send it back to sleep.
+        char set[sizeof(n.topics.set) + 2];
+        snprintf(set, sizeof(set), "%s/+", n.topics.set);
+        esp_mqtt_client_subscribe(n.mqtt, set, 1);
         esp_mqtt_client_subscribe(n.mqtt, n.topics.state, 1);
         esp_mqtt_client_subscribe(n.mqtt, n.topics.hub_online, 1);
         esp_mqtt_client_subscribe(n.mqtt, n.topics.display, 1);

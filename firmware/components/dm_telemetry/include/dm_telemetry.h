@@ -47,6 +47,13 @@ void dm_power_read(dm_power_t *out);
 // plugged in. False without a MAX17055 or without the pin.
 bool dm_power_alert_above(int mv);
 
+// dm_power_set_cell_mah tells the fuel gauge another nominal capacity of the
+// cell while the light runs. The gauge starts over from it: what it had
+// learned about the old cell is gone, and the charge is estimated from the
+// voltage until it has seen the new one for a while. Nothing happens if the
+// capacity is the one it has, or with a gauge that knows no capacity.
+esp_err_t dm_power_set_cell_mah(int mah);
+
 // VEML7700 light sensor on the same I²C bus; call after dm_power_init.
 // ESP_ERR_NOT_FOUND if none answers.
 esp_err_t dm_ambient_init(void);

@@ -9,11 +9,17 @@
 //   <base>/device/<id>/online      "online"/"offline", retained; "offline" is the Last Will.
 //                                  Asleep in away mode the light stays "online": it looks again soon
 //   <base>/device/<id>/cmd         commands: identify | restart | ota [latest|<version>|<url>]
+//   <base>/device/<id>/set/<key>   a new value for one of the settings of dm_config_tunable, e.g.
+//                                  …/set/brightness 80. Home Assistant's number entities publish it
+//                                  retained, so a light asleep in away mode finds it at its next look;
+//                                  the light clears the retained message once it has the value
 #pragma once
 
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+
+#include "dm_config.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -34,6 +40,7 @@ void dm_device_id(const uint8_t mac[6], char *out, size_t cap);
 
 typedef struct {
     char telemetry[96], online[96], cmd[96];
+    char set[96]; // the settings' topics are below it: <set>/<key>
     char state[96], hub_online[96], display[96];
 } dm_topics_t;
 
@@ -74,6 +81,7 @@ typedef struct {
     int eink_battery;          // the percentage drawn on the e-ink sign, < 0 = none
     uint32_t sleep_s;          // away mode: asleep for this long after this message; 0 = awake
     const char *ota;           // firmware update: "none", "downloading", "failed: …"; NULL = "none"
+    const dm_config_t *settings; // the values of dm_config_tunable, as Home Assistant's numbers show them; NULL = none
 } dm_telemetry_t;
 
 // dm_telemetry_json writes the telemetry document; returns its length or

@@ -17,6 +17,7 @@ void dm_topics(const dm_device_t *dev, dm_topics_t *t)
     snprintf(t->telemetry, sizeof(t->telemetry), "%s/device/%s/telemetry", dev->base_topic, dev->id);
     snprintf(t->online, sizeof(t->online), "%s/device/%s/online", dev->base_topic, dev->id);
     snprintf(t->cmd, sizeof(t->cmd), "%s/device/%s/cmd", dev->base_topic, dev->id);
+    snprintf(t->set, sizeof(t->set), "%s/device/%s/set", dev->base_topic, dev->id);
     snprintf(t->state, sizeof(t->state), "%s/%s/state", dev->base_topic, dev->profile);
     snprintf(t->hub_online, sizeof(t->hub_online), "%s/hub/online", dev->base_topic);
     snprintf(t->display, sizeof(t->display), "%s/%s/display", dev->base_topic, dev->profile);
@@ -98,6 +99,18 @@ size_t dm_telemetry_json(const dm_telemetry_t *t, char *out, size_t cap)
     } else {
         cJSON_AddNullToObject(root, "outage");
     }
+    if (t->settings) {
+        const dm_config_t *s = t->settings;
+        cJSON *j = cJSON_AddObjectToObject(root, "settings");
+        cJSON_AddNumberToObject(j, "brightness", s->brightness);
+        cJSON_AddNumberToObject(j, "brightness_dark", s->brightness_dark);
+        cJSON_AddNumberToObject(j, "level_red", s->level_red);
+        cJSON_AddNumberToObject(j, "level_yellow", s->level_yellow);
+        cJSON_AddNumberToObject(j, "level_green", s->level_green);
+        cJSON_AddNumberToObject(j, "sensor_factor", s->sensor_factor_x10 / 10.0);
+        cJSON_AddNumberToObject(j, "away_poll", s->away_poll_s);
+        cJSON_AddNumberToObject(j, "cell_mah", s->cell_mah);
+    }
     return print_into(root, out, cap);
 }
 
@@ -120,6 +133,31 @@ static cJSON *entity(cJSON *components, const dm_device_t *dev, const char *base
     cJSON_AddStringToObject(e, "default_entity_id", buf);
     cJSON_AddStringToObject(e, "name", name);
     return e;
+}
+
+// number adds one of the settings as a number entity. Its command is
+// retained: a light asleep in away mode takes it at its next look (and
+// clears it). The value shown is the one the light reports.
+static void number(cJSON *components, const dm_device_t *dev, const char *base, const dm_topics_t *t, const char *key,
+                   const char *name, const char *icon, double min, double max, double step, const char *unit,
+                   bool slider)
+{
+    char buf[128];
+    cJSON *e = entity(components, dev, base, "number", key, name);
+    cJSON_AddStringToObject(e, "icon", icon);
+    cJSON_AddStringToObject(e, "entity_category", "config");
+    snprintf(buf, sizeof(buf), "%s/%s", t->set, key);
+    cJSON_AddStringToObject(e, "command_topic", buf);
+    cJSON_AddBoolToObject(e, "retain", true);
+    snprintf(buf, sizeof(buf), "{{ value_json.settings.%s }}", key);
+    cJSON_AddStringToObject(e, "value_template", buf);
+    cJSON_AddNumberToObject(e, "min", min);
+    cJSON_AddNumberToObject(e, "max", max);
+    cJSON_AddNumberToObject(e, "step", step);
+    if (unit != NULL) {
+        cJSON_AddStringToObject(e, "unit_of_measurement", unit);
+    }
+    cJSON_AddStringToObject(e, "mode", slider ? "slider" : "box");
 }
 
 size_t dm_discovery(const dm_device_t *dev, char *topic, size_t topic_cap, char *out, size_t cap)
@@ -261,6 +299,16 @@ size_t dm_discovery(const dm_device_t *dev, char *topic, size_t topic_cap, char 
     cJSON_AddStringToObject(e, "entity_category", "config");
     cJSON_AddStringToObject(e, "command_topic", t.cmd);
     cJSON_AddStringToObject(e, "payload_press", "ota latest");
+
+    // What depends on the place, the lenses and the cell (dm_config_tunable).
+    number(c, dev, base, &t, "brightness", "Brightness", "mdi:brightness-6", 1, 100, 1, "%", true);
+    number(c, dev, base, &t, "brightness_dark", "Brightness in the dark", "mdi:brightness-4", 5, 100, 1, "%", true);
+    number(c, dev, base, &t, "level_red", "Red level", "mdi:circle-slice-8", 5, 100, 1, "%", true);
+    number(c, dev, base, &t, "level_yellow", "Yellow level", "mdi:circle-slice-8", 5, 100, 1, "%", true);
+    number(c, dev, base, &t, "level_green", "Green level", "mdi:circle-slice-8", 5, 100, 1, "%", true);
+    number(c, dev, base, &t, "sensor_factor", "Light sensor factor", "mdi:brightness-auto", 0.1, 100, 0.1, NULL, false);
+    number(c, dev, base, &t, "away_poll", "Away: look every", "mdi:sleep", 0, DM_AWAY_POLL_MAX, 10, "s", false);
+    number(c, dev, base, &t, "cell_mah", "Cell capacity", "mdi:battery-outline", 500, 10000, 50, "mAh", false);
 
     return print_into(root, out, cap);
 }

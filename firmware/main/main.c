@@ -57,6 +57,11 @@ static struct {
     int64_t disconnected_ms;
     bool announce; // (re)connected: publish discovery and telemetry
     bool app_confirmed;
+    // Settings (dm_config_tunable) changed over MQTT or on the console: the
+    // main loop applies them. From MQTT it also saves them and then clears
+    // the retained command – one bit per entry of dm_config_keys.
+    bool settings_changed, settings_save;
+    uint32_t settings_clear;
 } sh;
 
 // ---- connection watchdog note
@@ -226,6 +231,64 @@ static void on_cmd(const char *cmd, size_t len)
     }
 }
 
+// clear_setting takes a retained value off the broker once the light has it.
+static void clear_setting(const char *key)
+{
+    char topic[sizeof(topics.set) + 24];
+    snprintf(topic, sizeof(topic), "%s/%s", topics.set, key);
+    dm_net_publish(topic, "", 0, true);
+}
+
+// A value for one of the settings, from a number entity in Home Assistant.
+// It is retained, so a light asleep in away mode finds it at its next look.
+static void on_set(const char *key, const char *value, size_t len)
+{
+    char v[16] = "", before[16] = "", after[16] = "";
+    while (len > 0 && (value[len - 1] == ' ' || value[len - 1] == '\r' || value[len - 1] == '\n')) {
+        len--;
+    }
+    int r = dm_config_tunable(key) ? DM_CONFIG_INVALID : DM_CONFIG_UNKNOWN_KEY;
+    if (r == DM_CONFIG_INVALID && len > 0 && len < sizeof(v)) {
+        memcpy(v, value, len);
+        xSemaphoreTake(sh.mu, portMAX_DELAY);
+        dm_config_get(&cfg, key, true, before, sizeof(before));
+        r = dm_config_set_remote(&cfg, key, v);
+        if (r == DM_CONFIG_OK) {
+            dm_config_get(&cfg, key, true, after, sizeof(after));
+            for (size_t i = 0; i < dm_config_key_count; i++) {
+                if (strcmp(dm_config_keys[i], key) == 0) {
+                    sh.settings_clear |= 1u << i;
+                }
+            }
+            if (strcmp(before, after) != 0) {
+                sh.settings_changed = true;
+                sh.settings_save = true;
+            }
+        }
+        xSemaphoreGive(sh.mu);
+    }
+    if (r != DM_CONFIG_OK) {
+        // Nothing the light can use: off the broker with it, or it would
+        // come again at every connection.
+        ESP_LOGW(TAG, "setting %s: %s", key, r == DM_CONFIG_UNKNOWN_KEY ? "not a setting for MQTT" : "invalid value");
+        clear_setting(key);
+        return;
+    }
+    if (strcmp(before, after) != 0) {
+        ESP_LOGI(TAG, "setting %s: %s → %s", key, before, after);
+    }
+    wake_main();
+}
+
+// The console changed a setting (and saved it).
+static void on_console_setting(void)
+{
+    xSemaphoreTake(sh.mu, portMAX_DELAY);
+    sh.settings_changed = true;
+    xSemaphoreGive(sh.mu);
+    wake_main();
+}
+
 static void on_link(bool up)
 {
     xSemaphoreTake(sh.mu, portMAX_DELAY);
@@ -322,8 +385,9 @@ static void publish_telemetry(const char *light, const char *fault, const dm_pow
         .eink_battery = dm_eink_battery(),
         .sleep_s = sleep_s,
         .ota = update,
+        .settings = &cfg,
     };
-    char doc[896];
+    char doc[1152]; // test_discovery checks that every field at its widest fits
     size_t n = dm_telemetry_json(&t, doc, sizeof(doc));
     if (n > 0) {
         dm_net_publish(topics.telemetry, doc, n, true);
@@ -332,7 +396,7 @@ static void publish_telemetry(const char *light, const char *fault, const dm_pow
 
 static void publish_discovery(void)
 {
-    static char payload[6144]; // ~4.7 kB today; test_discovery checks it fits
+    static char payload[10240]; // ~8 kB today; test_discovery checks it fits
     char topic[128];
     size_t n = dm_discovery(&dev, topic, sizeof(topic), payload, sizeof(payload));
     if (n == 0) {
@@ -475,7 +539,7 @@ static void run(bool net_started, bool looking, const nap_note_t *woke)
         .restart_after_ms = CONFIG_DM_NET_RESTART_AFTER_S * 1000,
         .restart_max_ms = CONFIG_DM_NET_RESTART_MAX_S * 1000,
     };
-    const dm_away_cfg_t ac = {
+    dm_away_cfg_t ac = {
         .poll_s = cfg.away_poll_s,
         .linger_ms = CONFIG_DM_AWAY_LINGER_S * 1000,
         .settle_ms = 1500,
@@ -498,6 +562,7 @@ static void run(bool net_started, bool looking, const nap_note_t *woke)
     dm_cell_empty_t empty = {0};
     float lux = -1.0f; // smoothed ambient light, < 0 = no sensor (yet)
     float brightness = cfg.brightness / 100.0f;
+    bool report_settings = false; // a setting changed: the next report is due now
     static dm_state_t st;
 
     for (;;) {
@@ -517,7 +582,31 @@ static void run(bool net_started, bool looking, const nap_note_t *woke)
         link.disconnected_ms = sh.disconnected_ms ? sh.disconnected_ms : boot;
         announce = sh.announce;
         sh.announce = false;
+        bool settings_changed = sh.settings_changed, settings_save = sh.settings_save;
+        uint32_t settings_clear = sh.settings_clear;
+        sh.settings_changed = sh.settings_save = false;
+        sh.settings_clear = 0;
         xSemaphoreGive(sh.mu);
+        if (settings_save && dm_settings_save(&cfg) != ESP_OK) {
+            // Keep the retained value on the broker: it comes again.
+            ESP_LOGE(TAG, "could not save the settings");
+            settings_clear = 0;
+        }
+        for (size_t i = 0; i < dm_config_key_count; i++) {
+            if (settings_clear & (1u << i)) {
+                clear_setting(dm_config_keys[i]);
+            }
+        }
+        if (settings_changed) {
+            // Brightness, its floor in the dark and the sensor's factor are
+            // read from cfg further down, every round.
+            dm_lights_set_levels(cfg.level_red, cfg.level_yellow, cfg.level_green);
+            ac.poll_s = cfg.away_poll_s;
+            if (dm_power_set_cell_mah(cfg.cell_mah) != ESP_OK) {
+                ESP_LOGE(TAG, "the fuel gauge does not take %u mAh", cfg.cell_mah);
+            }
+            report_settings = true;
+        }
         link.clock_valid = dm_net_clock_valid();
         link.now_unix = time(NULL);
 
@@ -569,15 +658,16 @@ static void run(bool net_started, bool looking, const nap_note_t *woke)
         dm_eink_set_battery(pw.gauge ? (int)(pw.soc_pct + 0.5f) : -1, pw.charging);
         float raw;
         if (dm_ambient_lux(&raw)) {
-            raw *= CONFIG_DM_AMBIENT_FACTOR_PCT / 100.0f; // what a pinhole in front of the sensor keeps out
+            raw *= cfg.sensor_factor_x10 / 10.0f; // what a pinhole in front of the sensor keeps out
             // Smooth out a passing shadow; the eye adapts slowly as well.
             lux = lux < 0.0f ? raw : lux + 0.2f * (raw - lux);
-            float b = dm_brightness_for_lux(cfg.brightness / 100.0f, lux, CONFIG_DM_BRIGHTNESS_DARK_PCT / 100.0f);
-            if (fabsf(b - brightness) >= 0.01f) {
-                ESP_LOGD(TAG, "%.1f lx → brightness %.0f %%", (double)lux, (double)(b * 100.0f));
-                brightness = b;
-                dm_lights_set_brightness(b);
-            }
+        }
+        // Without a sensor (lux < 0) this is the setting itself.
+        float b = dm_brightness_for_lux(cfg.brightness / 100.0f, lux, cfg.brightness_dark / 100.0f);
+        if (fabsf(b - brightness) >= 0.005f) {
+            ESP_LOGD(TAG, "%.1f lx → brightness %.0f %%", (double)lux, (double)(b * 100.0f));
+            brightness = b;
+            dm_lights_set_brightness(b);
         }
         live.lux = lux;
         live.brightness = brightness;
@@ -585,7 +675,7 @@ static void run(bool net_started, bool looking, const nap_note_t *woke)
         uint32_t update = dm_update_changes();
         bool changed = fault != last_fault || pw.charging != last_power.charging || pw.usb != last_power.usb ||
                        pw.charger_fault != last_power.charger_fault || eink_battery != last_eink_battery ||
-                       update != last_update;
+                       update != last_update || report_settings;
 
         // Away mode. A look says nothing unless it is time for telemetry: no
         // discovery, no report of every start – that comes once the light
@@ -616,6 +706,7 @@ static void run(bool net_started, bool looking, const nap_note_t *woke)
         if (link.connected && !away.looking && settled && (announced || changed || link.now_ms >= next_telemetry)) {
             publish_telemetry(dm_light_name(light), dm_fault_name(fault), &pw, lux, 0);
             next_telemetry = link.now_ms + CONFIG_DM_TELEMETRY_INTERVAL_S * 1000LL;
+            report_settings = false;
         }
         last_fault = fault;
         last_power = pw;
@@ -641,7 +732,7 @@ static void run(bool net_started, bool looking, const nap_note_t *woke)
         if (act == DM_AWAY_SLEEP) {
             // The first sleep reports itself, so Home Assistant knows the
             // light is asleep; the looks after it at the telemetry interval.
-            if (!away.looking || since + ac.poll_s >= CONFIG_DM_TELEMETRY_INTERVAL_S) {
+            if (!away.looking || since + ac.poll_s >= CONFIG_DM_TELEMETRY_INTERVAL_S || report_settings) {
                 publish_telemetry("off", "none", &pw, lux, ac.poll_s);
                 since = 0;
             }
@@ -722,6 +813,19 @@ void app_main(void)
         err = nvs_flash_init();
     }
     ESP_ERROR_CHECK(err);
+    // What this board ships with; a light keeps its own values in NVS.
+    const dm_config_board_t bd = {
+        .brightness = CONFIG_DM_BRIGHTNESS_PCT,
+        .brightness_dark = CONFIG_DM_BRIGHTNESS_DARK_PCT,
+        .level_red = CONFIG_DM_LED_LEVEL_RED,
+        .level_yellow = CONFIG_DM_LED_LEVEL_YELLOW,
+        .level_green = CONFIG_DM_LED_LEVEL_GREEN,
+        .sensor_factor_x10 = CONFIG_DM_AMBIENT_FACTOR_PCT / 10,
+#if CONFIG_DM_GAUGE_MAX17055
+        .cell_mah = CONFIG_DM_CELL_MAH,
+#endif
+    };
+    dm_config_board(&bd);
     ESP_ERROR_CHECK(dm_settings_load(&cfg));
 
     uint8_t mac[6];
@@ -752,9 +856,9 @@ void app_main(void)
         .vf_mv_yellow = CONFIG_DM_VF_YELLOW_MV,
         .vf_mv_green = CONFIG_DM_VF_GREEN_MV,
         .ref_mv = CONFIG_DM_LED_REF_MV,
-        .level_red = CONFIG_DM_LED_LEVEL_RED,
-        .level_yellow = CONFIG_DM_LED_LEVEL_YELLOW,
-        .level_green = CONFIG_DM_LED_LEVEL_GREEN,
+        .level_red = cfg.level_red,
+        .level_yellow = cfg.level_yellow,
+        .level_green = cfg.level_green,
     };
     ESP_ERROR_CHECK(dm_lights_init(&lc));
     dm_lights_set_brightness(cfg.brightness / 100.0f);
@@ -769,7 +873,7 @@ void app_main(void)
         .gauge = DM_GAUGE_MAX17055,
         .max17055 = {
             .rsense_mohm = CONFIG_DM_GAUGE_RSENSE_MOHM,
-            .design_mah = CONFIG_DM_CELL_MAH,
+            .design_mah = cfg.cell_mah,
             .ichg_term_ma = CONFIG_DM_CHARGE_TERM_MA,
             .vempty_mv = CONFIG_DM_CELL_EMPTY_MV > 0 ? CONFIG_DM_CELL_EMPTY_MV : 3300,
             .model_id = CONFIG_DM_GAUGE_MODEL_ID,
@@ -841,6 +945,7 @@ void app_main(void)
         .on_ota = start_update,
         .on_nap = request_nap,
         .on_status = status,
+        .on_setting = on_console_setting,
     };
     ESP_ERROR_CHECK(dm_serial_start(&cfg, &sc));
 
@@ -855,6 +960,7 @@ void app_main(void)
             .on_hub_online = on_hub_online,
             .on_display = on_display,
             .on_cmd = on_cmd,
+            .on_set = on_set,
             .on_link = on_link,
         };
         if (looking) {

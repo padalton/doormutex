@@ -37,11 +37,15 @@ typedef struct {
     const char *(*on_nap)(int seconds);
     // on_status writes live values (sensors, panel) for `show`; may be NULL.
     void (*on_status)(char *out, size_t cap);
+    // on_setting: `set` changed and saved one of the settings that apply at
+    // once (dm_config_tunable). May be NULL – then they wait for a restart too.
+    void (*on_setting)(void);
 } dm_serial_cfg_t;
 
 // dm_serial_start installs the USB-Serial/JTAG driver (logs keep flowing
 // through it) and starts the serial task. cfg is edited in place by the
-// console and saved to NVS; MQTT changes apply after `restart`.
+// console and saved to NVS; brightness and its kin apply at once, the way
+// to the broker and the profile after `restart`.
 esp_err_t dm_serial_start(dm_config_t *cfg, const dm_serial_cfg_t *sc);
 
 #ifdef __cplusplus

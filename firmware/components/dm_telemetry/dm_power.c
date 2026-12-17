@@ -76,17 +76,19 @@ static esp_err_t m55_wait(uint8_t reg, uint16_t mask, int tries)
 
 // max17055_setup loads the EZ configuration if the gauge has been reset –
 // at the first start, and whenever the cell was out or the protection IC
-// had cut it off. Otherwise the gauge keeps what it has learned.
+// had cut it off – or if it was configured for a cell of another capacity
+// (the setting was changed). Otherwise the gauge keeps what it has learned.
 static esp_err_t max17055_setup(void)
 {
-    uint16_t status;
-    ESP_RETURN_ON_ERROR(m55_read(DM_MAX17055_STATUS, &status), TAG, "status");
-    if (!(status & DM_MAX17055_STATUS_POR)) {
-        return ESP_OK;
-    }
+    uint16_t status, design;
     dm_max17055_regs_t r;
     ESP_RETURN_ON_FALSE(dm_max17055_regs(&p.cfg.max17055, &r), ESP_ERR_INVALID_ARG, TAG,
                         "cell capacity, sense resistor or termination current out of range");
+    ESP_RETURN_ON_ERROR(m55_read(DM_MAX17055_STATUS, &status), TAG, "status");
+    ESP_RETURN_ON_ERROR(m55_read(DM_MAX17055_DESIGN_CAP, &design), TAG, "DesignCap");
+    if (!(status & DM_MAX17055_STATUS_POR) && design == r.design_cap) {
+        return ESP_OK;
+    }
     ESP_RETURN_ON_ERROR(m55_wait(DM_MAX17055_FSTAT, DM_MAX17055_FSTAT_DNR, 200), TAG, "gauge data not ready");
     // Out of hibernate for the configuration, as the implementation guide has it.
     uint16_t hib;
@@ -237,6 +239,20 @@ esp_err_t dm_power_init(const dm_power_cfg_t *cfg)
         ESP_LOGI(TAG, "MAX17048 fuel gauge found");
     }
     return ESP_OK;
+}
+
+esp_err_t dm_power_set_cell_mah(int mah)
+{
+    if (p.gauge == NULL || p.cfg.gauge != DM_GAUGE_MAX17055 || mah == p.cfg.max17055.design_mah) {
+        return ESP_OK; // the MAX17048 works from the voltage alone
+    }
+    int before = p.cfg.max17055.design_mah;
+    p.cfg.max17055.design_mah = mah;
+    esp_err_t err = max17055_setup();
+    if (err != ESP_OK) {
+        p.cfg.max17055.design_mah = before;
+    }
+    return err;
 }
 
 static void read_max17055(dm_power_t *out)

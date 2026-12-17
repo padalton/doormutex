@@ -47,10 +47,22 @@ esp_err_t dm_settings_save(const dm_config_t *c)
     nvs_handle_t h;
     ESP_RETURN_ON_ERROR(nvs_open(NS, NVS_READWRITE, &h), TAG, "nvs open");
     esp_err_t err = ESP_OK;
+    static dm_config_t def; // static: not on the caller's stack
+    dm_config_defaults(&def);
     for (size_t i = 0; i < dm_config_key_count && err == ESP_OK; i++) {
-        char v[128];
+        char v[128], d[128];
         dm_config_get(c, dm_config_keys[i], false, v, sizeof(v));
-        err = nvs_set_str(h, dm_config_nvs_keys[i], v);
+        dm_config_get(&def, dm_config_keys[i], false, d, sizeof(d));
+        if (strcmp(v, d) == 0) {
+            // Not kept: a value nobody chose follows the firmware's default,
+            // also when a later version has a better one.
+            err = nvs_erase_key(h, dm_config_nvs_keys[i]);
+            if (err == ESP_ERR_NVS_NOT_FOUND) {
+                err = ESP_OK;
+            }
+        } else {
+            err = nvs_set_str(h, dm_config_nvs_keys[i], v);
+        }
         if (err != ESP_OK) {
             ESP_LOGE(TAG, "save %s: %s", dm_config_keys[i], esp_err_to_name(err));
         }
@@ -227,7 +239,7 @@ static void handle_line(const char *line)
     case DM_CMD_HELP:
         out("commands:\n"
             "  show                 settings and status\n"
-            "  set KEY VALUE        change a setting (no value: default), then restart\n"
+            "  set KEY VALUE        change a setting\n"
             "  restart              reboot\n"
             "  identify             cycle the lamps\n"
             "  lamps ryg|all|off    test: these lamps at full power for 5 min\n"
@@ -236,8 +248,15 @@ static void handle_line(const char *line)
             "  ota [VERSION|URL]    update the firmware (nothing: the latest release)\n"
             "  nap [SECONDS]        sleep now as in away mode, 20 s if not said\n"
             "  factory-reset        forget settings and Wi-Fi\n"
-            "keys: mqtt_url mqtt_user mqtt_pass profile base_topic discovery_prefix ntp brightness\n"
-            "      away_poll (s between two looks while away; 0 = stay connected)\n");
+            "keys, after `restart`: mqtt_url mqtt_user mqtt_pass profile base_topic discovery_prefix ntp\n"
+            "keys, at once (also in Home Assistant):\n"
+            "  brightness           % in a lit room\n"
+            "  brightness_dark      % of it that is left in the dark\n"
+            "  level_red level_yellow level_green   % per lamp, to even out the colours\n"
+            "  sensor_factor        light sensor reading x this = light in the room\n"
+            "  away_poll            s between two looks while away; 0 = stay connected\n"
+            "  cell_mah             capacity printed on the cell\n"
+            "a key without a value goes back to its default\n");
         return;
     case DM_CMD_SHOW:
         print_settings();
@@ -250,6 +269,9 @@ static void handle_line(const char *line)
             out("invalid value\n");
         } else if (dm_settings_save(s.cfg) != ESP_OK) {
             out("could not save\n");
+        } else if (dm_config_tunable(cmd.key) && s.sc.on_setting) {
+            out("saved\n");
+            s.sc.on_setting();
         } else {
             out("saved – `restart` to apply\n");
         }

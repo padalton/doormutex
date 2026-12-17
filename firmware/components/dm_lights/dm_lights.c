@@ -154,6 +154,18 @@ void dm_lights_set_brightness(float brightness)
     xSemaphoreGive(s.mu);
 }
 
+void dm_lights_set_levels(int red, int yellow, int green)
+{
+    xSemaphoreTake(s.mu, portMAX_DELAY);
+    if (red != s.cfg.level_red || yellow != s.cfg.level_yellow || green != s.cfg.level_green) {
+        s.cfg.level_red = red;
+        s.cfg.level_yellow = yellow;
+        s.cfg.level_green = green;
+        render_locked();
+    }
+    xSemaphoreGive(s.mu);
+}
+
 void dm_lights_set_supply_mv(int mv)
 {
     xSemaphoreTake(s.mu, portMAX_DELAY);

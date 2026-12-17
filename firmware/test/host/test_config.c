@@ -38,6 +38,99 @@ void test_config(void)
     CHECK_INT(c.away_poll_s, 120);
     CHECK_INT(dm_config_set(&c, "colour", "red"), DM_CONFIG_UNKNOWN_KEY);
 
+    // What a light ships with: bright rather than dim, half of it in the dark.
+    dm_config_t d;
+    dm_config_defaults(&d);
+    CHECK_INT(d.brightness, 100);
+    CHECK_INT(d.brightness_dark, 50);
+    CHECK_INT(d.level_red, 100);
+    CHECK_INT(d.level_yellow, 100);
+    CHECK_INT(d.level_green, 100);
+    CHECK_INT(d.sensor_factor_x10, 10);
+    CHECK_INT(d.cell_mah, 3000);
+    // The values that depend on the place, the lenses and the cell.
+    CHECK_INT(dm_config_set(&d, "brightness_dark", "25"), DM_CONFIG_OK);
+    CHECK_INT(d.brightness_dark, 25);
+    CHECK_INT(dm_config_set(&d, "brightness_dark", "4"), DM_CONFIG_INVALID);
+    CHECK_INT(dm_config_set(&d, "brightness_dark", "101"), DM_CONFIG_INVALID);
+    CHECK_INT(dm_config_set(&d, "level_yellow", "53"), DM_CONFIG_OK);
+    CHECK_INT(d.level_yellow, 53);
+    CHECK_INT(d.level_red, 100);
+    CHECK_INT(dm_config_set(&d, "level_green", "0"), DM_CONFIG_INVALID);
+    CHECK_INT(dm_config_set(&d, "cell_mah", "3400"), DM_CONFIG_OK);
+    CHECK_INT(d.cell_mah, 3400);
+    CHECK_INT(dm_config_set(&d, "cell_mah", "499"), DM_CONFIG_INVALID);
+    CHECK_INT(dm_config_set(&d, "cell_mah", "10001"), DM_CONFIG_INVALID);
+    CHECK_INT(dm_config_set(&d, "cell_mah", "3400 mAh"), DM_CONFIG_INVALID);
+    // The sensor's factor takes one digit behind the point.
+    CHECK_INT(dm_config_set(&d, "sensor_factor", "25"), DM_CONFIG_OK);
+    CHECK_INT(d.sensor_factor_x10, 250);
+    CHECK_INT(dm_config_set(&d, "sensor_factor", "2.5"), DM_CONFIG_OK);
+    CHECK_INT(d.sensor_factor_x10, 25);
+    char f[8];
+    CHECK_INT(dm_config_get(&d, "sensor_factor", true, f, sizeof(f)), DM_CONFIG_OK);
+    CHECK_STR(f, "2.5");
+    CHECK_INT(dm_config_set(&d, "sensor_factor", "100"), DM_CONFIG_OK);
+    CHECK_INT(dm_config_get(&d, "sensor_factor", true, f, sizeof(f)), DM_CONFIG_OK);
+    CHECK_STR(f, "100");
+    CHECK_INT(dm_config_set(&d, "sensor_factor", "0"), DM_CONFIG_INVALID);
+    CHECK_INT(dm_config_set(&d, "sensor_factor", "100.1"), DM_CONFIG_INVALID);
+    CHECK_INT(dm_config_set(&d, "sensor_factor", "2.55"), DM_CONFIG_INVALID);
+    CHECK_INT(dm_config_set(&d, "sensor_factor", "2."), DM_CONFIG_INVALID);
+    CHECK_INT(dm_config_set(&d, "sensor_factor", ".5"), DM_CONFIG_INVALID);
+    CHECK_INT(dm_config_set(&d, "sensor_factor", "-1"), DM_CONFIG_INVALID);
+    CHECK_INT(d.sensor_factor_x10, 1000);
+    // Home Assistant sends whole numbers as "80.0" at times.
+    CHECK_INT(dm_config_set(&d, "brightness", "80.0"), DM_CONFIG_OK);
+    CHECK_INT(d.brightness, 80);
+    CHECK_INT(dm_config_set(&d, "brightness", "80.5"), DM_CONFIG_INVALID);
+    CHECK_INT(dm_config_set(&d, "brightness", "999999999999"), DM_CONFIG_INVALID);
+
+    // Over MQTT: these values only, never the way to the broker.
+    CHECK(dm_config_tunable("brightness"));
+    CHECK(dm_config_tunable("brightness_dark"));
+    CHECK(dm_config_tunable("level_red"));
+    CHECK(dm_config_tunable("sensor_factor"));
+    CHECK(dm_config_tunable("away_poll"));
+    CHECK(dm_config_tunable("cell_mah"));
+    CHECK(!dm_config_tunable("mqtt_url"));
+    CHECK(!dm_config_tunable("mqtt_pass"));
+    CHECK(!dm_config_tunable("profile"));
+    CHECK(!dm_config_tunable("ntp"));
+    CHECK_INT(dm_config_set_remote(&d, "mqtt_url", "mqtt://elsewhere"), DM_CONFIG_UNKNOWN_KEY);
+    CHECK_STR(d.mqtt_url, "");
+    CHECK_INT(dm_config_set_remote(&d, "profile", "teen"), DM_CONFIG_UNKNOWN_KEY);
+    CHECK_INT(dm_config_set_remote(&d, "brightness", "60"), DM_CONFIG_OK);
+    CHECK_INT(d.brightness, 60);
+    // An empty message is what clearing a retained one looks like: not a reset.
+    CHECK_INT(dm_config_set_remote(&d, "brightness", ""), DM_CONFIG_INVALID);
+    CHECK_INT(d.brightness, 60);
+    CHECK_INT(dm_config_set_remote(&d, "brightness", "0"), DM_CONFIG_INVALID);
+    // A slider from 0 to 3600 has no gap: below the minimum is the minimum.
+    CHECK_INT(dm_config_set_remote(&d, "away_poll", "10"), DM_CONFIG_OK);
+    CHECK_INT(d.away_poll_s, DM_AWAY_POLL_MIN);
+    CHECK_INT(dm_config_set_remote(&d, "away_poll", "0"), DM_CONFIG_OK);
+    CHECK_INT(d.away_poll_s, 0);
+    CHECK_INT(dm_config_set_remote(&d, "away_poll", "900.0"), DM_CONFIG_OK);
+    CHECK_INT(d.away_poll_s, 900);
+    CHECK_INT(dm_config_set_remote(&d, "away_poll", "3601"), DM_CONFIG_INVALID);
+
+    // A board's own defaults: PCB v1 behind its pinhole.
+    dm_config_board_t pcb = {.sensor_factor_x10 = 250, .level_green = 80};
+    dm_config_board(&pcb);
+    dm_config_defaults(&d);
+    CHECK_INT(d.sensor_factor_x10, 250);
+    CHECK_INT(d.level_green, 80);
+    CHECK_INT(d.brightness, 100);     // 0 in the board's list: the general default
+    CHECK_INT(d.brightness_dark, 50);
+    CHECK_INT(dm_config_set(&d, "sensor_factor", "1"), DM_CONFIG_OK);
+    CHECK_INT(dm_config_set(&d, "sensor_factor", ""), DM_CONFIG_OK); // reset: the board's value
+    CHECK_INT(d.sensor_factor_x10, 250);
+    dm_config_board(NULL);
+    dm_config_defaults(&d);
+    CHECK_INT(d.sensor_factor_x10, 10);
+    CHECK_INT(d.level_green, 100);
+
     // Empty resets to the default.
     CHECK_INT(dm_config_set(&c, "profile", ""), DM_CONFIG_OK);
     CHECK_STR(c.profile, "office");

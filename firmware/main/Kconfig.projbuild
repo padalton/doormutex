@@ -82,13 +82,15 @@ menu "doormutex"
             depends on DM_GAUGE_MAX17055
             default 20
         config DM_CELL_MAH
-            int "Nominal capacity of the cell (mAh)"
+            int "Nominal capacity of the cell (mAh): default of `cell_mah`"
             depends on DM_GAUGE_MAX17055
-            range 100 16000
+            range 500 10000
             default 3000
             help
                 What is printed on the cell. The gauge starts from it and
-                learns the real capacity over the first charge cycles.
+                learns the real capacity over the first charge cycles. What
+                a new light starts with; each light can change it
+                (`set cell_mah`, or in Home Assistant).
         config DM_CHARGE_TERM_MA
             int "Current at which the charger ends a charge (mA)"
             depends on DM_GAUGE_MAX17055
@@ -147,41 +149,55 @@ menu "doormutex"
                 For LEDs fed from the charger's output (PCB v1: SYS, 4.4 V
                 on USB, the cell's voltage otherwise). Leave 0 where the
                 LEDs hang on a regulated rail or straight on the cell.
-        config DM_LED_LEVEL_RED
-            int "Red level (%)"
+        config DM_BRIGHTNESS_PCT
+            int "Brightness (%): default of `brightness`"
             range 1 100
             default 100
             help
+                What a new light starts with; each light can change it
+                (`set brightness`, or in Home Assistant). Bright rather than
+                dim: a lamp that is too weak looks broken before anybody
+                finds the setting.
+        config DM_LED_LEVEL_RED
+            int "Red level (%): default of `level_red`"
+            range 5 100
+            default 100
+            help
                 Evens out LEDs of different efficiency: a lamp that looks
-                too bright next to the others gets less than 100 %.
+                too bright next to the others gets less than 100 %. What a
+                new light starts with; each light can change it
+                (`set level_red`, or in Home Assistant).
         config DM_LED_LEVEL_YELLOW
-            int "Yellow level (%)"
-            range 1 100
+            int "Yellow level (%): default of `level_yellow`"
+            range 5 100
             default 100
         config DM_LED_LEVEL_GREEN
-            int "Green level (%)"
-            range 1 100
+            int "Green level (%): default of `level_green`"
+            range 5 100
             default 100
     endmenu
 
     menu "Light sensor"
         config DM_BRIGHTNESS_DARK_PCT
-            int "Brightness in the dark, as a share of the setting (%)"
-            range 1 100
-            default 25
+            int "Brightness in the dark, as a share of the setting (%): default of `brightness_dark`"
+            range 5 100
+            default 50
             help
                 How far the light sensor may dim the lamps: in a dark room
                 they run at this share of the brightness setting, in a
                 normally lit one (200 lx) at the setting. 100 = the sensor
-                never dims.
+                never dims. What a new light starts with; each light can
+                change it (`set brightness_dark`, or in Home Assistant).
         config DM_AMBIENT_FACTOR_PCT
-            int "Reading × this = light in the room (%)"
-            range 1 100000
+            int "Reading × this = light in the room (%): default of `sensor_factor`"
+            range 10 10000
             default 100
             help
                 For a sensor behind a pinhole or a window, which sees only
                 a part of the room's light: compare its reading (`show` on
                 the console) with an open sensor once and put the ratio here.
+                What a new light starts with; each light can change it
+                (`set sensor_factor`, or in Home Assistant).
     endmenu
 
     menu "E-ink"
