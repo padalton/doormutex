@@ -21,3 +21,12 @@ SPDX-License-Identifier = "CC-BY-SA-4.0"
 path = ["docs/wiring/**/*.mjs", "docs/wiring/video/*.json", "docs/wiring/video/.gitignore"]
 SPDX-FileCopyrightText = "2026 The DoorMutex contributors"
 SPDX-License-Identifier = "Apache-2.0"
+
+# OSHWA's certification mark with this project's number, from the template of
+# certification.oshwa.org (its pages: CC BY-SA 4.0). The mark is OSHWA's; using
+# it is governed by https://certification.oshwa.org/license-agreement.html
+[[annotations]]
+path = ["docs/images/oshwa-AT000010*.svg"]
+precedence = "override"
+SPDX-FileCopyrightText = "Open Source Hardware Association"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
