@@ -16,6 +16,22 @@ func EntityBase(profile string) string {
 	return "doormutex_" + strings.ReplaceAll(profile, "-", "_")
 }
 
+// statusAttributes are the fields of the state that the status sensor shows
+// as attributes.
+var statusAttributes = []string{"reason", "detail", "phase", "light", "since", "until", "message"}
+
+// attributesTemplate builds the template for the status sensor's attributes.
+// Every value has a default: the state leaves out empty fields (detail,
+// message), Home Assistant's tojson cannot serialise an undefined value, and
+// a template that fails keeps the attributes of the state before.
+func attributesTemplate() string {
+	pairs := make([]string, 0, len(statusAttributes))
+	for _, k := range statusAttributes {
+		pairs = append(pairs, "'"+k+"': value_json."+k+" | default(none)")
+	}
+	return "{{ {" + strings.Join(pairs, ", ") + "} | tojson }}"
+}
+
 // Discovery returns the topic and payload for Home Assistant's
 // device-based MQTT discovery: one retained message per profile announcing
 // its device with all entities. Battery and charging belong to the
@@ -44,14 +60,12 @@ func Discovery(cfg Config, p Profile) (string, []byte) {
 	}
 	components := map[string]any{
 		"status": entity("sensor", "status", "Status", map[string]any{
-			"icon":                  "mdi:traffic-light",
-			"device_class":          "enum",
-			"options":               options,
-			"value_template":        "{{ value_json.status }}",
-			"json_attributes_topic": t.State,
-			"json_attributes_template": "{{ {'reason': value_json.reason, 'detail': value_json.detail, " +
-				"'phase': value_json.phase, 'light': value_json.light, 'since': value_json.since, " +
-				"'until': value_json.until, 'message': value_json.message} | tojson }}",
+			"icon":                     "mdi:traffic-light",
+			"device_class":             "enum",
+			"options":                  options,
+			"value_template":           "{{ value_json.status }}",
+			"json_attributes_topic":    t.State,
+			"json_attributes_template": attributesTemplate(),
 		}),
 		"status_changed": entity("event", "status_changed", "Status changed", map[string]any{
 			"state_topic": t.Event,
