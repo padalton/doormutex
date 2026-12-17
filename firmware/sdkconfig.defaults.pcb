@@ -36,8 +36,5 @@ CONFIG_DM_VF_GREEN_MV=3000
 # The light sensor looks through a pinhole in the front and gets about a
 # 25th of the room's light: 1.2 lx in the enclosure against some 30 lx open
 # on the bench (first board, a rough figure – still to be measured against
-# an open sensor next to it).
+# an open sensor next to it). The default of `sensor_factor`: 25.
 CONFIG_DM_AMBIENT_FACTOR_PCT=2500
-# One SMD LED per lamp behind the lens is too dim at a quarter: the sensor
-# dims to 60 % of the brightness setting at most.
-CONFIG_DM_BRIGHTNESS_DARK_PCT=60

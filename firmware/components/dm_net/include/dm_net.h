@@ -25,6 +25,8 @@ typedef struct {
     // The e-ink bitmap from the hub, see dm_eink.h.
     void (*on_display)(const uint8_t *data, size_t len);
     void (*on_cmd)(const char *cmd, size_t len);
+    // A new value for a setting (…/set/<key>); not called for an empty one.
+    void (*on_set)(const char *key, const char *value, size_t len);
     // Wi-Fi and MQTT both up (true) or one of them lost (false).
     void (*on_link)(bool up);
 } dm_net_callbacks_t;

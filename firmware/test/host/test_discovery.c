@@ -27,7 +27,7 @@ void test_discovery(void)
     CHECK_STR(t.online, "doormutex/device/doormutex-a1b2c3/online");
     CHECK_STR(t.cmd, "doormutex/device/doormutex-a1b2c3/cmd");
 
-    char topic[128], payload[5120];
+    char topic[128], payload[10240];
     size_t n = dm_discovery(&dev, topic, sizeof(topic), payload, sizeof(payload));
     CHECK(n > 0);
     CHECK_STR(topic, "homeassistant/device/doormutex_a1b2c3/config");
@@ -65,18 +65,52 @@ void test_discovery(void)
     CHECK_STR(str(sleeping, "default_entity_id"), "binary_sensor.doormutex_teen_room_sleeping");
     const cJSON *fw_update = cJSON_GetObjectItemCaseSensitive(c, "firmware_update");
     CHECK_STR(str(fw_update, "value_template"), "{{ value_json.ota }}");
+
+    // The settings: number entities whose command is retained, so a light
+    // asleep in away mode finds it at its next look.
+    const cJSON *bright = cJSON_GetObjectItemCaseSensitive(c, "brightness");
+    CHECK_STR(str(bright, "platform"), "number");
+    CHECK_STR(str(bright, "default_entity_id"), "number.doormutex_teen_room_brightness");
+    char set_topic[128];
+    snprintf(set_topic, sizeof(set_topic), "%s/brightness", t.set);
+    CHECK_STR(str(bright, "command_topic"), set_topic);
+    CHECK(cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(bright, "retain")));
+    CHECK_STR(str(bright, "value_template"), "{{ value_json.settings.brightness }}");
+    CHECK_STR(str(bright, "entity_category"), "config");
+    CHECK_INT(cJSON_GetObjectItemCaseSensitive(bright, "min")->valueint, 1);
+    CHECK_INT(cJSON_GetObjectItemCaseSensitive(bright, "max")->valueint, 100);
+    const cJSON *factor = cJSON_GetObjectItemCaseSensitive(c, "sensor_factor");
+    CHECK(cJSON_GetObjectItemCaseSensitive(factor, "step")->valuedouble == 0.1);
+    CHECK_STR(str(factor, "mode"), "box");
+    // Every setting that may come over MQTT has its number, and nothing else has.
+    static const char *const tunables[] = {"brightness", "brightness_dark", "level_red",  "level_yellow",
+                                           "level_green", "sensor_factor",  "away_poll", "cell_mah"};
+    for (size_t i = 0; i < sizeof(tunables) / sizeof(tunables[0]); i++) {
+        CHECK(dm_config_tunable(tunables[i]));
+        CHECK_STR(str(cJSON_GetObjectItemCaseSensitive(c, tunables[i]), "platform"), "number");
+    }
+    int numbers = 0;
+    const cJSON *item;
+    cJSON_ArrayForEach(item, c)
+    {
+        if (strcmp(str(item, "platform"), "number") == 0) {
+            numbers++;
+            CHECK(dm_config_tunable(item->string));
+        }
+    }
+    CHECK_INT(numbers, 8);
     cJSON_Delete(root);
 
-    // main.c publishes it from a 6144-byte buffer – with room for a longer
+    // main.c publishes it from a 10240-byte buffer – with room for a longer
     // profile name and a few more entities.
-    CHECK(n < 5400);
+    CHECK(n < 9200);
     // Too small a buffer fails cleanly.
     CHECK_INT(dm_discovery(&dev, topic, sizeof(topic), payload, 64), 0);
 
     // Telemetry: unknown values become null.
     dm_telemetry_t tel = {.battery_pct = 87.46f, .battery_mv = 3912, .charging = true, .usb = true, .rssi = -61,
                           .light = "red", .fault = "none", .uptime_s = 42, .firmware = "0.1.0"};
-    char doc[704];
+    char doc[1152];
     CHECK(dm_telemetry_json(&tel, doc, sizeof(doc)) > 0);
     root = cJSON_Parse(doc);
     CHECK(cJSON_GetObjectItemCaseSensitive(root, "battery")->valuedouble > 87.49 &&
@@ -141,7 +175,7 @@ void test_discovery(void)
     cJSON_Delete(root);
 
     // After a watchdog restart: the outage it saw. Every field at its widest
-    // still fits the main loop's 704-byte buffer.
+    // and the settings still fit the main loop's 1152-byte buffer.
     const dm_outage_t outage = {.down_s = 4294967295u, .restarts = 4294967295u, .wifi = true, .ip = false,
                                 .mqtt = false, .wifi_reason = -2147483647, .sock_errno = -2147483647,
                                 .mqtt_error = "ESP_ERR_ESP_TLS_CANNOT_RESOLVE_HOSTNAME"};
@@ -149,9 +183,24 @@ void test_discovery(void)
                            .charging = true, .usb = true, .rssi = -100, .has_lux = true, .lux = 120000.0f, .light = "red_yellow_alternate",
                            .fault = "unknown_light", .uptime_s = 4294967295u, .firmware = "0.10.10-dev+g0123456789",
                            .reset = "net_watchdog", .outage = &outage, .profile = "a-profile-name-of-31-characters",
-                           .eink_battery = 100};
+                           .eink_battery = 100, .sleep_s = 3600,
+                           .ota = "failed: image is for pcb-v1, this light is a-board-name-of-some-length (ESP_ERR_X)"};
+    dm_config_t settings;
+    dm_config_defaults(&settings);
+    settings.sensor_factor_x10 = 999;
+    settings.away_poll_s = 3600;
+    settings.cell_mah = 10000;
+    wide.settings = &settings;
     CHECK(dm_telemetry_json(&wide, doc, sizeof(doc)) > 0);
+    CHECK(strlen(doc) < sizeof(doc) - 100);
     root = cJSON_Parse(doc);
+    const cJSON *set = cJSON_GetObjectItemCaseSensitive(root, "settings");
+    CHECK_INT(cJSON_GetObjectItemCaseSensitive(set, "brightness")->valueint, 100);
+    CHECK_INT(cJSON_GetObjectItemCaseSensitive(set, "brightness_dark")->valueint, 50);
+    CHECK_INT(cJSON_GetObjectItemCaseSensitive(set, "level_green")->valueint, 100);
+    CHECK(cJSON_GetObjectItemCaseSensitive(set, "sensor_factor")->valuedouble == 99.9);
+    CHECK_INT(cJSON_GetObjectItemCaseSensitive(set, "away_poll")->valueint, 3600);
+    CHECK_INT(cJSON_GetObjectItemCaseSensitive(set, "cell_mah")->valueint, 10000);
     CHECK_STR(str(root, "reset"), "net_watchdog");
     CHECK_STR(str(root, "profile"), "a-profile-name-of-31-characters");
     CHECK_INT(cJSON_GetObjectItemCaseSensitive(root, "eink_battery")->valueint, 100);

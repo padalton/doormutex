@@ -25,6 +25,10 @@ void dm_lights_show(dm_light_t light);
 // Brightness 0…1 (setting or light sensor), and the voltage feeding the
 // LEDs for the compensation (<= 0: unknown).
 void dm_lights_set_brightness(float brightness);
+
+// dm_lights_set_levels changes the per-lamp levels (%, as in dm_lights_cfg_t)
+// while the light runs.
+void dm_lights_set_levels(int red, int yellow, int green);
 void dm_lights_set_supply_mv(int mv);
 
 // dm_lights_identify cycles red → yellow → green for a few seconds, then
