@@ -3,6 +3,7 @@ package mqttpub
 import (
 	"encoding/json"
 	"log/slog"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -117,6 +118,43 @@ func TestDiscoveryPayload(t *testing.T) {
 	}
 	if p.Components["override"]["command_topic"] != "doormutex/teen-room/override/set" {
 		t.Errorf("override command topic: %v", p.Components["override"]["command_topic"])
+	}
+}
+
+// A state without a detail or a message has no such key, and Home
+// Assistant drops the whole attribute update when the template meets an
+// undefined value: every field needs its default.
+func TestStatusAttributesHaveDefaults(t *testing.T) {
+	b, err := json.Marshal(engine.State{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var state map[string]any
+	if err := json.Unmarshal(b, &state); err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{"detail", "message"} {
+		if _, ok := state[k]; ok {
+			t.Errorf("an empty state has the key %q: this test expects it to be left out", k)
+		}
+	}
+	_, d := Discovery(Config{BaseTopic: "doormutex", DiscoveryPrefix: "homeassistant", Version: "test"}, Profile{ID: "office"})
+	var p struct {
+		Components map[string]map[string]any `json:"components"`
+	}
+	if err := json.Unmarshal(d, &p); err != nil {
+		t.Fatal(err)
+	}
+	tmpl, _ := p.Components["status"]["json_attributes_template"].(string)
+	want := "{{ {'reason': value_json.reason | default(none), 'detail': value_json.detail | default(none), " +
+		"'phase': value_json.phase | default(none), 'light': value_json.light | default(none), " +
+		"'since': value_json.since | default(none), 'until': value_json.until | default(none), " +
+		"'message': value_json.message | default(none)} | tojson }}"
+	if tmpl != want {
+		t.Errorf("attributes template:\n got %s\nwant %s", tmpl, want)
+	}
+	if n, m := strings.Count(tmpl, "value_json."), strings.Count(tmpl, " | default(none)"); n != m || n != len(statusAttributes) {
+		t.Errorf("%d fields, %d defaults, %d attributes", n, m, len(statusAttributes))
 	}
 }
 
