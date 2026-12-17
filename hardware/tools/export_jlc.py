@@ -41,6 +41,7 @@ HW = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import design  # noqa: E402
 import export_bom  # noqa: E402
+import gen_pcb  # noqa: E402
 
 PCB = os.path.join(HW, "doormutex.kicad_pcb")
 OUT = os.path.join(HW, "production")
@@ -138,6 +139,10 @@ def bom_cpl():
 
 
 def main():
+    if gen_pcb.REV not in gen_pcb.OSHWA_UIDS:
+        sys.exit(f"PCB {gen_pcb.REV} has no entry in OSHWA_UIDS (gen_pcb.py): register the revision at "
+                 "https://certification.oshwa.org/ and enter its number, so that the boards carry the "
+                 "certification mark – then run gen_pcb.py and route_pcb.py again")
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
     os.makedirs(OUT)

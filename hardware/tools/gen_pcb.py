@@ -34,10 +34,19 @@ sys.path.insert(0, HERE)
 import design  # noqa: E402
 
 OUT = os.path.join(HW, "doormutex.kicad_pcb")
-FP_DIRS = {"doormutex": os.path.join(HW, "lib", "doormutex.pretty")}
+FP_DIRS = {"doormutex": os.path.join(HW, "lib", "doormutex.pretty"),
+           "oshwa": os.path.join(HW, "lib", "oshwa.pretty")}
 KICAD_FP = os.environ.get("KICAD_FOOTPRINT_DIR", "/usr/share/kicad/footprints")
 
 REV, DATE = "v1.0", "2026-11"   # printed on the board: revision and the month it was ordered
+# OSHWA certifies every revision on its own and gives it a number
+# (certification.oshwa.org). A revision that has one carries the certification
+# mark with it on the back; None prints no mark. v1.0 is AT000010, but its
+# boards were ordered before it was certified, so they carry none. A new
+# revision is registered first and entered here with its own number –
+# export_jlc.py writes no order for a revision that is not listed. Whoever
+# changes the design: the number is not yours to print, enter None.
+OSHWA_UIDS = {"v1.0": None}
 URL = "https://doormutex.org"   # the QR code on the back
 
 # ---- geometry (mm). Board coordinates: x across (0 left seen from the front),
@@ -246,6 +255,7 @@ WORDMARK = ("doormutex", 24.5, 155.3, 3.0)
 LIGHT = (2.5, 75.9, 6.5, 87.3)
 QR = (25.6, 158.6, 0.45, 3)   # x, y of its top left corner, module size, quiet zone in modules
 OSHW = (18.2, 171.9)           # the open hardware gear
+MARK = (5.6, 166.4)            # OSHWA's certification mark, 8 × 7 mm: its logo's centre
 
 
 def mm(v):
@@ -554,6 +564,24 @@ def main():
     board.Add(gear)                     # a footprint can only be flipped once it is on a board
     gear.SetLayerAndFlip(pcbnew.B_Cu)
     gear.SetPosition(vec(*OSHW))
+
+    # OSHWA's certification mark with the number of this revision, if it has one
+    uid = OSHWA_UIDS.get(REV)
+    if uid:
+        mark = load_fp("oshwa:OSHW-Certification-Mark-Stacked_8x7mm_SilkScreen")
+        mark.SetReference("G2")
+        mark.Reference().SetVisible(False)
+        mark.Value().SetVisible(False)
+        number = [g for g in mark.GraphicalItems() if isinstance(g, pcbnew.PCB_TEXT) and g.GetText() == "XX000000"]
+        if len(number) != 1:
+            sys.exit("the certification mark's footprint has no XX000000 to replace")
+        number[0].SetText(uid)
+        mark.SetAttributes(pcbnew.FP_BOARD_ONLY | pcbnew.FP_EXCLUDE_FROM_BOM | pcbnew.FP_EXCLUDE_FROM_POS_FILES)
+        board.Add(mark)
+        mark.SetLayerAndFlip(pcbnew.B_Cu)
+        mark.SetPosition(vec(*MARK))
+    elif REV not in OSHWA_UIDS:
+        print(f"PCB {REV} is not in OSHWA_UIDS: no certification mark, and export_jlc.py will write no order")
 
     # Ground on the inner layer next to the parts (inner layer 2 is 0.2 mm
     # below the back, where everything but the LEDs sits), everywhere

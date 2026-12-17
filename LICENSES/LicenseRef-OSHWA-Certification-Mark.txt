@@ -1,0 +1,14 @@
+OSHWA Open Source Hardware Certification Mark
+
+The certification mark of the Open Source Hardware Association (OSHWA) and the
+design files that draw it (https://github.com/oshwa/certification-mark) are
+OSHWA's. Their source names no copyright licence. The mark may be used for
+hardware that OSHWA has certified, under the Certification Mark License
+Agreement and the usage guide:
+
+  https://certification.oshwa.org/license-agreement.html
+  https://certification.oshwa.org/mark-usage.html
+
+The mark is not covered by this project's open licences. A changed or derived
+design does not carry the mark, or this project's certification number, unless
+it has been certified itself.
