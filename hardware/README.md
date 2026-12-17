@@ -220,6 +220,10 @@ Stock at JLCPCB on 2026-11-27: the 8 MB module 349 (ESP32-C6-MINI-1-H4, C6553337
 
 ### Licence
 
+<p><a href="https://certification.oshwa.org/at000010.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../docs/images/oshwa-AT000010-white.svg"><img src="../docs/images/oshwa-AT000010.svg" alt="OSHWA certification mark: OSHW AT000010" height="44"></picture></a></p>
+
+The light in version 1.0 – this board with its enclosure – is certified open source hardware: [AT000010](https://certification.oshwa.org/at000010.html) in the directory of the Open Source Hardware Association, since 2026-12-17. The five boards of the first order were made before that and do not carry the certification mark, only the open-hardware gear.
+
 Everything in this directory and in `enclosure/` is licensed under the [CERN Open Hardware Licence v2 – Strongly Reciprocal](../LICENSES/CERN-OHL-S-2.0.txt); the firmware is under [Apache-2.0](../LICENSES/Apache-2.0.txt), texts and photos under [CC BY-SA 4.0](../LICENSES/CC-BY-SA-4.0.txt). The board carries where to find all of this: `doormutex.org` as text and QR code, the licence, its revision and the month of the order.
 
 ## Magnet mount
