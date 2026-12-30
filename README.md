@@ -18,7 +18,7 @@ The state is detected automatically (microphone/camera, Google Calendar, working
 
 *Certified open source hardware: the light, version 1.0, is [AT000010](https://certification.oshwa.org/at000010.html) in the directory of the Open Source Hardware Association.*
 
-> **Status: in development (as of 2026-12-15).** The software is in use and has [releases](https://github.com/padalton/doormutex/releases): [`hub/`](hub/) (with web UI), [`companion/`](companion/), [`plasmoid/`](plasmoid/), [`streamdeck/`](streamdeck/). The first light is built and in use since 2026-12-15: PCB v1 ([`hardware/`](hardware/)) in its printed [`enclosure/`](enclosure/), running the [`firmware/`](firmware/) that grew up on a breadboard. It is one unit and a first print – the battery life and the empty cell's shutdown are not tested yet, and the light sensor gets too little light through its pinhole. This README is the project definition and feature set – where a section describes the plan and not what exists, it says so. The repo is public from day one so anyone can follow the project as it grows.
+> **Status: in development (as of 2026-12-30).** The software is in use and has [releases](https://github.com/padalton/doormutex/releases): [`hub/`](hub/) (with web UI), [`companion/`](companion/), [`plasmoid/`](plasmoid/), [`streamdeck/`](streamdeck/). The first light is built and in use since 2026-12-15: PCB v1 ([`hardware/`](hardware/)) in its printed [`enclosure/`](enclosure/), running the [`firmware/`](firmware/) that grew up on a breadboard. A second one is in use as well. It is a first print, the battery life on a good cell is an estimate (3–4 weeks, [see below](#energy-budget)), and the light sensor gets too little light through its pinhole. This README is the project definition and feature set – where a section describes the plan and not what exists, it says so. The repo is public from day one so anyone can follow the project as it grows.
 >
 > More documents: [Breadboard prototype & parts list](docs/breadboard.md) · [Wiring the breadboard](docs/wiring.md) · [Firmware](firmware/README.md) · [PCB v1](hardware/README.md) · [Enclosure](enclosure/README.md) · [Development setup](docs/dev-setup.md) · [Google Calendar](docs/google-calendar.md) · [iPhone & Shortcuts](docs/apple-shortcuts.md) · [Android](docs/android.md) · [Stream Deck](docs/stream-deck.md) · [Hub](hub/README.md) · [API (OpenAPI)](api/openapi.yaml) · [Translating](TRANSLATING.md) · [Releasing](RELEASING.md) · website: [doormutex.org](https://doormutex.org/)
 
@@ -315,7 +315,7 @@ Any tool can set a claim with a TTL via `POST /api/v1/signals/<name>`. Example o
 
 Implemented in [`plasmoid/`](plasmoid/) – on the [KDE Store](https://store.kde.org/p/2380911) (*Add Widgets → Get New Widgets*), with the companion packages, or with `kpackagetool6`, see its README.
 
-<p><img src="docs/images/widget-panel.png" alt="Widget in the panel with its right-click menu" width="221"> <img src="docs/images/widget-popup.png" alt="Widget popup: do not disturb until 14:00, camera in use, override and pomodoro buttons" width="411"></p>
+<p><img src="docs/images/widget-panel.png" alt="Widget in the panel with its right-click menu" width="221"> <img src="docs/images/widget-popup.png" alt="Widget popup: do not disturb until 14:00, camera in use, override and pomodoro buttons" width="411"> <img src="docs/images/widget-and-light.jpg" alt="The light held in front of a screen with the widget: both show green, the widget says Herein (come in) until Thursday 08:00, the e-ink sign Come in until Thu 08:00" width="320"></p>
 
 - **Panel:** a mini traffic light as icon (the active lamp lights up), tooltip with reason and "until".
 - **Right-click menu:** "open web UI", "auto", quick overrides.
@@ -497,7 +497,7 @@ The light runs on a single 18650 cell. Use a new cell from a known manufacturer,
 | Protection against | Implementation |
 |---|---|
 | Over-charge | charger IC with proper CC/CV (4.2 V), plus the protection IC as a second line (~4.3 V) |
-| Over-discharge | three stages: firmware shuts down at ~3.3 V and shows "battery empty" on the e-ink (still to be written) → hardware cut-off at ~3.0 V → protection IC at ~2.5 V |
+| Over-discharge | three stages: firmware shuts down at ~3.3 V and shows an empty battery on the e-ink → hardware cut-off at ~3.0 V → protection IC at ~2.5 V |
 | Over-current / short | protection IC + resettable fuse (PTC) |
 | Temperature | NTC at the cell – charging only between 0 and 50 °C (the charger IC's fixed thresholds) |
 | Reverse polarity | P-MOSFET |
@@ -523,9 +523,11 @@ An estimate from before the prototype:
 | E-ink, sensors, quiescent currents | – | 1–3 |
 | **Total** | | **≈ 45–150** |
 
-With ~2,000 mAh of usable capacity that's **≈ 2–6 weeks** per charge. With two cells in rotation (one in the light, one in the charger) a swap takes 30 seconds.
+With ~2,000 mAh of usable capacity that's **≈ 2–6 weeks** per charge; with what the first full discharge showed (below), **about 3–4 weeks** is the figure to expect. With two cells in rotation (one in the light, one in the charger) a swap takes 30 seconds.
 
-**First measurement** (2026-11-27, breadboard on the cell, [INA228 power logger](docs/breadboard.md#power-logger-ina228)): about 9–10 mA from the cell with Wi-Fi connected and one lamp lit. Over a 10-hour office day that is roughly 100 mAh – inside the estimate. Still missing: what the away mode's looks cost (written, not measured) and a full discharge as the real runtime.
+**First measurement** (2026-11-27, breadboard on the cell, [INA228 power logger](docs/breadboard.md#power-logger-ina228)): about 9–10 mA from the cell with Wi-Fi connected and one lamp lit. Over a 10-hour office day that is roughly 100 mAh – inside the estimate.
+
+**First full discharge** (PCB v1, 2026-12-17 to 2026-12-29, holidays included): **12 days** on a worn 3000 mAh cell that took only about 1300 mAh when it was charged again. The light was awake for about 118 hours, at about 7 mA by its fuel gauge, and asleep for about 174. Scaled to a good 3000 mAh cell that is **about 3–4 weeks** – an estimate, until the run is repeated on new cells (Samsung INR18650-35E, 3500 mAh, are ordered).
 
 The Wi-Fi figures are based on [Espressif's measurements](https://docs.espressif.com/projects/esp-idf/en/v6.0/esp32/api-guides/low-power-mode/low-power-mode-wifi.html): around 2–3 mA in light sleep, measured on the classic ESP32 in a shielded room. A real home network will be worse.
 
@@ -601,7 +603,7 @@ At small quantities the fixed costs per order dominate: setup fee, ~$3 per "exte
 
 **ESP-IDF in C.** Battery operation with a permanent connection needs automatic light sleep and fine control over Wi-Fi power save, which ESPHome can't do. For mains-powered builds there is an [ESPHome example config](firmware/esphome/doormutex-mains.yaml).
 
-**Status:** [`firmware/`](firmware/README.md) runs on the breadboard, on USB (stage 1) and on the cell (stage 2): LEDs with the hub's StVO phases, e-ink sign, light sensor brightness, Wi-Fi/MQTT with a connection watchdog, Improv, console, fuel gauge and charger status, and the light's own device in Home Assistant. New, and on a board only in parts so far: [away mode](firmware/README.md#away-mode) (ran on the cell through a locked screen, not through a night yet), [updates over the air](firmware/README.md#updates-over-the-air) (download from GitHub's release, refusals and rollback ran) and the "battery empty" shutdown (not run). Still to do: the info button. In the table, *Active* and *USB* run today.
+**Status:** [`firmware/`](firmware/README.md) runs on the breadboard, on USB (stage 1) and on the cell (stage 2): LEDs with the hub's StVO phases, e-ink sign, light sensor brightness, Wi-Fi/MQTT with a connection watchdog, Improv, console, fuel gauge and charger status, and the light's own device in Home Assistant. It also runs on PCB v1, in two lights since December 2026, with [away mode](firmware/README.md#away-mode) (twelve days on the cell), [updates over the air](firmware/README.md#updates-over-the-air) (download from GitHub's release, refusals and rollback ran) and the "battery empty" shutdown (one cell has run empty and the light came back with USB). Still to do: the info button. In the table, *Active* and *USB* run today.
 
 | Mode | When | Behaviour |
 |---|---|---|
@@ -615,7 +617,7 @@ At small quantities the fixed costs per order dominate: setup fee, ~$3 per "exte
 - **Failsafe:** if the Last Will reports the hub "offline", the connection is down for more than 2 minutes, or the state's `until` is long past without a new state, yellow blinks. (The hub publishes only on change, so an old `updated` alone is fine.) If the connection stays down, a watchdog restarts Wi-Fi after 5 minutes and the chip after 15 minutes (doubling up to 4 h); what it saw comes along in the telemetry afterwards.
 - **Telemetry:** battery, charging state, RSSI, firmware. The device announces itself in HA via MQTT discovery.
 - **Setup in the browser:** [ESP Web Tools](https://esphome.github.io/esp-web-tools/) flashes over USB-C (Chrome/Edge, Web Serial) and hands over the Wi-Fi credentials via Improv. Then you enter the MQTT broker on the USB console (`set mqtt_url …`) – a device web page may follow. The flasher page is at **[doormutex.org/flash](https://doormutex.org/flash/)**, with the firmware of the latest release for both boards; `idf.py` and `esptool` work as well ([firmware/README.md](firmware/README.md#build)).
-- **OTA:** triggered via MQTT (a button in Home Assistant), images from GitHub Releases – one per board, and the light refuses another board's –, automatic rollback if the new firmware never hears from the hub. Written and host-tested, not run on a board yet ([firmware/README.md](firmware/README.md#updates-over-the-air)).
+- **OTA:** triggered via MQTT (a button in Home Assistant), images from GitHub Releases – one per board, and the light refuses another board's –, automatic rollback if the new firmware never hears from the hub. In use on PCB v1 since 2026-12-16 ([firmware/README.md](firmware/README.md#updates-over-the-air)).
 
 ## Enclosure
 
@@ -738,9 +740,9 @@ In repositories of their own: the project homepage [doormutex-site](https://gith
 | Milestone | Content |
 |---|---|
 | **M0 – software core** | Hub, review rules, profiles + room mode, Google Calendar, web UI, companion, Plasma widget ✅ (#1–#8, landed on `main` with #10). Review decisions: `next_change` override, tentative events, encrypted tokens, sign-in through the companion, English/German, Android guide (#11). A Hue lamp via HA stands in for the light → 1–2 weeks of family testing without new hardware |
-| **M1a – breadboard** | [Prototype from ready-made modules](docs/breadboard.md): firmware, LEDs + lens test, e-ink ✅ (stage 1, 2026-11-14), battery operation ✅ (stage 2, 2026-11-27). A first current measurement is done; the runtime over a full charge is open |
-| **M1b – PCB + enclosure v1** | KiCad schematic + layout + review ✅, JLCPCB order ✅ (2026-11-27, the boards are being manufactured), tolerance test print ✅. Open: hand-soldering and bring-up of the boards, the [firmware changes for the board](hardware/README.md#before-the-firmware-runs-on-it), enclosure v1 (modelled, to be printed around the real board) |
-| **M2 – polish** | current measurement and optimisation (light sleep, away mode, TWT), e-ink layouts ✅, Stream Deck plugin ✅, web flasher ✅, OTA |
+| **M1a – breadboard** | [Prototype from ready-made modules](docs/breadboard.md): firmware, LEDs + lens test, e-ink ✅ (stage 1, 2026-11-14), battery operation ✅ (stage 2, 2026-11-27). A first current measurement is done; the first full discharge ran on PCB v1 ([12 days on a worn cell](#energy-budget)) |
+| **M1b – PCB + enclosure v1** | KiCad schematic + layout + review ✅, JLCPCB order ✅ (2026-11-27), tolerance test print ✅, [bring-up](hardware/README.md#bring-up-of-the-first-board) and the first light in its printed enclosure ✅ (2026-12-15). Open: the runtime on a good cell, more light for the light sensor, a second print with the corrected screw holes |
+| **M2 – polish** | current measurement and optimisation (light sleep, away mode, TWT), e-ink layouts ✅, Stream Deck plugin ✅, web flasher ✅, OTA ✅ |
 | **M3 – release** | CI ✅, KDE Store ✅, Docker image ✅, releases with packages ✅, OSHWA certification ✅ ([AT000010](https://certification.oshwa.org/at000010.html), 2026-12-17); open: AUR (waits for its registration to reopen), Printables/MakerWorld |
 
 ## Open questions
@@ -891,3 +893,5 @@ Answered since: the project domain and homepage (doormutex.org, see [Google sign
 | 2026-12-16 | Badges at the top of this README: CI on `main`, the newest release, the two that others award (OpenSSF Best Practices, REUSE) and one per licence | a reader sees in one line whether it builds, what the current version is and under which licences it comes, without scrolling to the open-source section; the CI badge is the live state and is allowed to be red |
 | 2026-12-17 | The light is certified open source hardware: OSHWA lists version 1.0 as [AT000010](https://certification.oshwa.org/at000010.html). The certification mark is in this README, in the [hardware README](hardware/README.md#licence) and on doormutex.org – as a file of the repository ([`docs/images/oshwa-AT000010.svg`](docs/images/oshwa-AT000010.svg), and one in white for dark backgrounds), made from OSHWA's template with the number drawn as outlines. The five boards of November 2026 do not carry the mark, and a changed board is registered anew before it does | the template embeds its font, which neither GitHub nor the website's content security policy loads; as outlines the mark looks the same everywhere. The boards were ordered before there was a number, and OSHWA asks for a registration per version |
 | 2026-12-17 | Board: the generator prints OSHWA's certification mark with the revision's number on the back, right of the title block – OSHWA's own KiCad footprint, kept in `hardware/lib/oshwa.pretty/`, the number from `OSHWA_UIDS` in `gen_pcb.py`. v1.0 stays as it was ordered, without the mark; `export_jlc.py` writes no order for a revision that has no entry there | the next board is to carry the mark, and its number only exists once that revision is registered. The order step is where forgetting it would cost a batch of boards; a fork enters `None`, because the number is not its own |
+| 2026-12-30 | The battery life is given as 3–4 weeks per charge, marked as an estimate, until new cells have been measured | the one full discharge so far, 12 days, was on a cell that holds less than half of its label; quoting it as the light's runtime would be as wrong as quoting the best case of the budget |
+| 2026-12-30 | Firmware: when the charger has finished, the light tells the MAX17055 that what is in the cell is all it holds; FullSOCThr is set to 80 % as the user guide wants | the gauge corrects a capacity it has too high only by a few percent per charge. A worn cell showed 54–64 % when it was full, and would have for many charges |

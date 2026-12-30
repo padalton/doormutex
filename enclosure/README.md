@@ -59,7 +59,8 @@ A parametric miniature traffic light in OpenSCAD, in two builds: for [PCB v1](#p
 | M3 × 6 or × 8 countersunk | 4 | back cover. The cover takes 1.8 mm of the screw. In the first print the holes ended at the inserts (6.5 mm, about 5 once an insert is in): M3 × 6 fit, M3 × 10 stood 3 mm proud. The holes now go on to 9 mm |
 | M3 × 10 countersunk | 2 + 2 | foot, side plate (cut their own thread in the ribs) |
 | M2 × 4, or M2 × 6 countersunk with the four printed washers | 4 | e-ink module. The holes are 3.2 mm deep – there is only the front wall behind the standoffs – and the module's board takes 1.6 mm of the screw: a longer screw stands on the bottom of its hole and the module rattles. In the first print (holes 2.9 mm deep) M2 × 6 countersunk were 1 mm too long; with the washers they hold |
-| M2.5 × 5 | 6–8 | charger, fuel gauge, light sensor |
+| M2.5 × 6 or × 8, two of them nylon | 4 | the board (PCB build); the bosses' holes are 8 mm deep and the board takes 1.6 mm. The nylon ones go to the top, next to the antenna; they cut no thread, so run a steel screw in and out first |
+| M2.5 × 5 | 6–8 | charger, fuel gauge, light sensor (breadboard build only) |
 | Rubber or silicone sheet, 0.5–1 mm | ~45 × 45 mm + 40 × 190 mm | anti-slip pad for the contact faces |
 | Velcro strap, 10–12 mm | ~25 cm | holds the cell holder |
 | 1.75 mm filament | 6 × 3 mm | dowels for the visors |
@@ -67,6 +68,7 @@ A parametric miniature traffic light in OpenSCAD, in two builds: for [PCB v1](#p
 
 ## Print settings
 
+- **Print time and filament** (PCB build, Prusa MK3S): **11 h 50 min and 134 g** of black PLA for all the black parts, the two magnet plates (foot and side plate) included; **37 min and 4 g** of transparent PETG for the three lenses.
 - **Layer height 0.2 mm**, 4 perimeters (walls are 1.8 mm = 4 × 0.45 mm), 15–20 % infill. The shell prints front face down: smooth, sharp front, no supports. Front, back and side plate are exported with their length along X – 206 mm fit the 250 mm of the MK3S bed easily, the 210 mm in Y only without a skirt. Behind each lens pocket a 45° cone leads to the reflector, not a flat ledge; the lens stops on it flush with the front face.
 - **Lenses:** transparent PETG, 100 % infill, smooth side on a smooth sheet. An extrusion multiplier of 112 % gave clear lenses in Prusament PETG Clear that still fit the seat. `lens_t` 1.2 won a print test of 0.8, 1.0 and 1.2 mm; try `diffuser_pitch` in a test print.
 - **Embedded magnets** (`magnet_embed = true`, default): the foot and the side plate print with the shell side on the bed, so the recess for the pad is open at the top. The pockets end at **3.75 mm**: add a *pause* (M601) before the layer that closes them (the one at 4.0 mm with 0.2 mm layers). Check in the slicer preview that the pockets are still open in the layer below. Drop the magnets in and resume – no glue needed; the 0.6 mm skin of the contact face is printed over them. The magnets stick to the MK3S steel sheet through the 0.6 mm under them; that is harmless but makes removal a bit harder. N52 discs are rated to about 65 °C, and a PETG bed is hotter (85 °C). To be safe, turn the bed down to about 60 °C at the pause, print these two parts in PLA, or glue the magnets in afterwards (`magnet_embed = false`).
