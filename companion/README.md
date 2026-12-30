@@ -1,6 +1,6 @@
 # Companion (Linux)
 
-The companion runs on the desktop and tells the hub what it can't know on its own: whether the **microphone** or **camera** is in use and whether the **screen is locked**. Before suspend and shutdown it **signs off**, so the hub can tell a PC that is off (light off) from a companion that crashed (blinking yellow). It also shows a **desktop notification** on every change of the light.
+The companion runs on the desktop and tells the hub what it can't know on its own: whether the **microphone** or **camera** is in use and whether the **screen is locked**. Before suspend and shutdown it **signs off**, so the hub can tell a PC that is off (light off) from a companion that crashed (blinking yellow). It also shows a **desktop notification** on every change of the light, and can [run a command](#run-a-command-when-the-status-changes) when the status changes.
 
 Reference setup: CachyOS, KDE Plasma 6 (Wayland), PipeWire. Only yes/no and application names go to the hub – never audio or video.
 
@@ -74,6 +74,31 @@ doormutex-companion status
 ```
 
 **KDE shortcut:** *System Settings → Keyboard → Shortcuts → Add New → Command or Script* → `doormutex-companion set red 30m`.
+
+## Run a command when the status changes
+
+Off by default. With `on_status` in `companion.yaml` the companion runs a command of yours whenever the status changes – here the PC's lights glow red while the light is red, and show a rainbow otherwise ([OpenRGB](https://openrgb.org)):
+
+```yaml
+on_status:
+  dnd: [openrgb, -d, my case, -m, static, -c, FF0000, -d, my memory, -m, static, -c, FF0000]
+  default: [openrgb, -d, my case, -m, rainbow, -d, my memory, -m, rainbow]
+```
+
+- **Keys:** `free`, `working`, `dnd`, `away`. `default` is for every status without its own entry, and for when the hub has not answered for 30 seconds. Without a `default` nothing runs in those cases.
+- **A command is a list:** the program, then its arguments, each as its own entry (numbers in quotes). It is started directly, not by a shell: no `~`, `$VARIABLES` or pipes; put those in a script and name the script. Nothing from the hub is passed to it.
+- **When it runs:** once at the start, then only when the command is a different one – from `free` to `working` with only a `default` nothing runs. After suspend it runs again. Red+yellow at the end of a meeting is still `dnd`.
+- **One at a time,** for 20 seconds at most. If the status changes meanwhile, only the newest one counts. A command that fails (exit code other than 0) is repeated after 2, 5, 15 and then every 30 seconds, as long as its status lasts; the log has the reason.
+- When the companion stops, the last command's effect stays.
+
+`doormutex-companion check` says whether the programs are found, without running them. The service may have a shorter `PATH` than your terminal; a full path to the program always works.
+
+**OpenRGB:**
+
+- Keep its server running (`openrgb --server --server-host 127.0.0.1`, e.g. as a systemd user unit). With the server a command takes about 45 ms; without it `openrgb` searches the hardware itself each time, about 13 s.
+- Always name the devices with `-d` (part of the name from `openrgb --list-devices` is enough). Without it the command goes to every device, keyboard and microphone included.
+- Right after the server's start its devices are not there yet and `openrgb` fails with "Cannot find device"; the companion's retry covers that.
+- Try each command in a terminal first: an unknown mode prints an error, but `openrgb` still ends with exit code 0, so the companion can't notice it.
 
 ## Development
 

@@ -16,10 +16,14 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log/slog"
+	"maps"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -46,6 +50,35 @@ type Config struct {
 	Notify    *bool         `yaml:"notify"`     // desktop notifications (default on)
 	Poll      time.Duration `yaml:"poll"`
 	Interval  time.Duration `yaml:"interval"`
+	OnStatus  onStatus      `yaml:"on_status"` // status (or default) → command, started without a shell
+}
+
+type onStatus map[string][]string
+
+// validate finds what would otherwise only show as a command that never runs.
+func (o onStatus) validate() error {
+	for _, key := range slices.Sorted(maps.Keys(o)) {
+		switch key {
+		case "free", "working", "dnd", "away", agent.DefaultCommand:
+		default:
+			return fmt.Errorf("on_status: unknown key %q (want free, working, dnd, away or default)", key)
+		}
+		if cmd := o[key]; len(cmd) == 0 || cmd[0] == "" {
+			return fmt.Errorf("on_status: %s has no command (want a list, e.g. [program, argument])", key)
+		}
+	}
+	return nil
+}
+
+// describe says for every command whether its program is found; it runs nothing.
+func (o onStatus) describe(w io.Writer) {
+	for _, key := range slices.Sorted(maps.Keys(o)) {
+		if path, err := exec.LookPath(o[key][0]); err != nil {
+			_, _ = fmt.Fprintf(w, "on_status:  %s – program not found: %v\n", key, err)
+		} else {
+			_, _ = fmt.Fprintf(w, "on_status:  %s – %s\n", key, path)
+		}
+	}
 }
 
 func main() {
@@ -98,6 +131,9 @@ func load(path string) (*Config, error) {
 		return nil, fmt.Errorf("config: %w (see companion.example.yaml)", err)
 	}
 	if err := yaml.Unmarshal(b, c); err != nil {
+		return nil, fmt.Errorf("config %s: %w", path, err)
+	}
+	if err := c.OnStatus.validate(); err != nil {
 		return nil, fmt.Errorf("config %s: %w", path, err)
 	}
 	if v := os.Getenv("DOORMUTEX_TOKEN"); v != "" {
@@ -184,6 +220,7 @@ func run(path string) error {
 	a := &agent.Agent{
 		Sampler: s, Hub: &hubclient.Client{URL: cfg.Hub, Token: cfg.Token}, Power: power,
 		Poll: cfg.Poll, Interval: cfg.Interval, Log: log,
+		Commands: cfg.OnStatus, Runner: agent.ExecRunner{},
 	}
 	if cfg.Notify == nil || *cfg.Notify {
 		if n, err := desktop.NewNotifier(); err != nil {
@@ -238,6 +275,7 @@ func check(path string) error {
 		return err
 	}
 	fmt.Printf("microphone: %v %v\ncamera:     %v %v\nlocked:     %v\n", r.Microphone.Active, r.Microphone.Apps, r.Camera.Active, r.Camera.Apps, r.Locked)
+	cfg.OnStatus.describe(os.Stdout)
 	st, err := (&hubclient.Client{URL: cfg.Hub, Token: cfg.Token}).Heartbeat(ctx, r)
 	if err != nil {
 		return fmt.Errorf("hub: %w", err)

@@ -1,6 +1,7 @@
 // Package agent is the companion's main loop: sample microphone, camera
 // and lock, send heartbeats to the hub, sign off before sleep and
-// shutdown, and show a notification on every state change.
+// shutdown, show a notification on every state change and run the command
+// that belongs to the status.
 package agent
 
 import (
@@ -41,10 +42,17 @@ type Agent struct {
 	Sampler  Sampler
 	Hub      Hub
 	Notifier Notifier // nil: no notifications
+	// Commands maps a status (or DefaultCommand) to the command to run when
+	// it begins; empty: none. Runner runs them.
+	Commands map[string][]string
+	Runner   Runner
 	Power    <-chan Power
 	Poll     time.Duration // how often to sample (default 2 s)
 	Interval time.Duration // heartbeat at least this often (default 30 s)
-	Log      *slog.Logger
+	// OfflineAfter is how long heartbeats have to fail before the default
+	// command runs (default 30 s).
+	OfflineAfter time.Duration
+	Log          *slog.Logger
 }
 
 // Run loops until ctx is done or the system shuts down. On the way out it
@@ -59,13 +67,23 @@ func (a *Agent) Run(ctx context.Context) error {
 	if a.Log == nil {
 		a.Log = slog.Default()
 	}
-	if a.Notifier != nil {
-		go a.Hub.Follow(ctx, a.notifier(ctx))
+	if a.OfflineAfter == 0 {
+		a.OfflineAfter = offlineAfter
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	var cmds *commander // nil: no commands
+	if len(a.Commands) > 0 && a.Runner != nil {
+		cmds = newCommander(a.Commands, a.Runner, a.Log)
+		go cmds.loop(ctx)
+	}
+	if follow := a.followers(ctx, cmds); follow != nil {
+		go a.Hub.Follow(ctx, follow)
 	}
 	t := time.NewTicker(a.Poll)
 	defer t.Stop()
 	var last hubclient.Report
-	var lastSent time.Time
+	var lastSent, failing time.Time // failing: since when heartbeats fail; zero: they don't
 	force := true
 	for {
 		select {
@@ -88,6 +106,10 @@ func (a *Agent) Run(ctx context.Context) error {
 				}
 			case "resume":
 				force = true
+				failing = time.Time{} // the network needs a moment
+				if cmds != nil {
+					cmds.runAgain()
+				}
 			}
 		case <-t.C:
 			rep, err := a.Sampler.Sample(ctx)
@@ -98,11 +120,22 @@ func (a *Agent) Run(ctx context.Context) error {
 			if !force && rep.Equal(last) && time.Since(lastSent) < a.Interval {
 				continue
 			}
-			if _, err := a.Hub.Heartbeat(ctx, rep); err != nil {
+			st, err := a.Hub.Heartbeat(ctx, rep)
+			if err != nil {
 				a.Log.Warn("heartbeat", "err", err)
 				force = true // retry on the next tick
+				if failing.IsZero() {
+					failing = time.Now()
+				}
+				if cmds != nil && time.Since(failing) >= a.OfflineAfter {
+					cmds.setOffline()
+				}
 				continue
 			}
+			if cmds != nil && !failing.IsZero() {
+				cmds.setOnline(st.Status)
+			}
+			failing = time.Time{}
 			last, lastSent, force = rep, time.Now(), false
 		}
 	}
@@ -116,6 +149,24 @@ func (a *Agent) goodbye(ctx context.Context, kind string) {
 		return
 	}
 	a.Log.Info("signed off at the hub", "kind", kind)
+}
+
+// followers returns the callback for the state stream: one stream feeds the
+// commands and the notifications. nil: nobody listens.
+func (a *Agent) followers(ctx context.Context, cmds *commander) func(hubclient.State) {
+	var notify func(hubclient.State)
+	if a.Notifier != nil {
+		notify = a.notifier(ctx)
+	}
+	if cmds == nil {
+		return notify
+	}
+	return func(st hubclient.State) {
+		cmds.setStatus(st.Status)
+		if notify != nil {
+			notify(st)
+		}
+	}
 }
 
 // notifier returns the callback for the state stream: a notification on

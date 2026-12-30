@@ -27,6 +27,9 @@ type fakeHub struct {
 	mu      sync.Mutex
 	sent    []hubclient.Report
 	cleared int
+	err     error // what Heartbeat returns
+	follows int
+	state   hubclient.State // what Heartbeat returns
 	states  chan hubclient.State
 }
 
@@ -34,8 +37,9 @@ func (h *fakeHub) Heartbeat(_ context.Context, r hubclient.Report) (hubclient.St
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.sent = append(h.sent, r)
-	return hubclient.State{}, nil
+	return h.state, h.err
 }
+func (h *fakeHub) fail(err error) { h.mu.Lock(); h.err = err; h.mu.Unlock() }
 func (h *fakeHub) ClearOverride(context.Context) error {
 	h.mu.Lock()
 	h.cleared++
@@ -43,6 +47,9 @@ func (h *fakeHub) ClearOverride(context.Context) error {
 	return nil
 }
 func (h *fakeHub) Follow(ctx context.Context, fn func(hubclient.State)) {
+	h.mu.Lock()
+	h.follows++
+	h.mu.Unlock()
 	for {
 		select {
 		case <-ctx.Done():
