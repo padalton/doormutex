@@ -56,7 +56,13 @@ void dm_battery_draw(uint8_t *frame, int percent, bool charging)
     if (charging) {
         for (int r = 0; r < BAT_BOLT_ROWS; r++) {
             for (int b = 0; b < BAT_BOLT_BYTES; b++) {
-                frame[(BAT_BOLT_ROW0 + r) * STRIDE + BAT_BOLT_BYTE0 + b] |= bat_bolt[r * BAT_BOLT_BYTES + b];
+                for (int i = 0; i < 8; i++) {
+                    if (bat_bolt[r * BAT_BOLT_BYTES + b] & (0x80 >> i)) {
+                        int x = (BAT_BOLT_BYTE0 + b) * 8 + i;
+                        // White over the level, black over the empty part.
+                        pixel(frame, x, BAT_BOLT_ROW0 + r, x >= BAT_X0 + 3 + fill);
+                    }
+                }
             }
         }
     }

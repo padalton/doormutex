@@ -46,6 +46,11 @@ static void test_max17055(void)
     CHECK_INT((int)(dm_max17055_pct(0x4080) * 10.0f + 0.5f), 645); // 64.5 %
     CHECK_INT((int)dm_max17055_pct(0x6600), 100);                  // a bit above full: capped
 
+    CHECK_INT(dm_max17055_mah(12000, 20), 3000); // 0.25 mAh per bit
+    CHECK_INT(dm_max17055_mah(0xFFFF, 20), 16383);
+    CHECK_INT(dm_max17055_mah(100, 0), 0);
+    CHECK_INT((int)dm_max17055_pct(DM_MAX17055_FULL_SOC_THR_EZ), 80);
+
     CHECK_INT(dm_max17055_valrt(3600), 180 << 8); // 20 mV per bit, no lower limit
     CHECK_INT(dm_max17055_valrt(9000), 0xFF00);   // off
 }
@@ -81,6 +86,35 @@ static void test_charger(void)
     for (int i = 0; i < 40; i++) {
         blink = dm_chg_blink_feed(&b, !(i >= 25 && i < 33));
         CHECK(!blink);
+    }
+}
+
+static void test_charge_done(void)
+{
+    // The office light on 2026-12-30: the charge ends at 107 mA, then nothing.
+    dm_charge_done_t c = {0};
+    CHECK(!dm_charge_done(&c, true, false, 107.0f, 4187, 0));
+    CHECK(!dm_charge_done(&c, true, false, 15.0f, 4161, 1000));
+    CHECK(!dm_charge_done(&c, true, false, 0.0f, 4150, 60999));
+    CHECK(dm_charge_done(&c, true, false, 0.0f, 4150, 61000));
+    CHECK(!dm_charge_done(&c, true, false, 0.0f, 4140, 62000)); // once
+    CHECK(!dm_charge_done(&c, true, false, 0.0f, 4095, 63000)); // the cell relaxes ...
+    CHECK(!dm_charge_done(&c, true, false, 0.0f, 4101, 200000));
+    CHECK(!dm_charge_done(&c, true, false, 0.0f, 4101, 300000)); // ... and it is still once
+    // Plugged in again, or recharged: again.
+    CHECK(!dm_charge_done(&c, false, false, -8.0f, 4110, 301000));
+    CHECK(!dm_charge_done(&c, true, false, -2.0f, 4113, 302000)); // the charger has not started yet
+    CHECK(!dm_charge_done(&c, true, false, 122.0f, 4187, 304000));
+    CHECK(!dm_charge_done(&c, true, false, 0.0f, 4149, 500000));
+    CHECK(dm_charge_done(&c, true, false, 0.0f, 4140, 560000));
+
+    // Not on the cell, not with a fault, not when a charge pauses half-way.
+    c = (dm_charge_done_t){0};
+    for (int64_t t = 0; t < 200000; t += 1000) {
+        CHECK(!dm_charge_done(&c, false, false, 0.0f, 4150, t));
+        CHECK(!dm_charge_done(&c, true, true, 0.0f, 4150, t));
+        CHECK(!dm_charge_done(&c, true, false, 0.0f, 3900, t));
+        CHECK(!dm_charge_done(&c, true, false, -40.0f, 4150, t));
     }
 }
 
@@ -149,6 +183,7 @@ void test_gauge(void)
 {
     test_max17055();
     test_charger();
+    test_charge_done();
     test_empty();
     test_empty_frame();
 }

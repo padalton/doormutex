@@ -135,7 +135,7 @@ func batteryFontSource() []byte {
 			}
 		}
 	}
-	s.WriteString("// The charging bolt: pixels turned white over the level.\n")
+	s.WriteString("// The charging bolt: its pixels are white over the\n// level and black over the empty part.\n")
 	fmt.Fprintf(&s, "#define BAT_BOLT_ROW0 %d\n#define BAT_BOLT_ROWS %d\n#define BAT_BOLT_BYTE0 %d\n#define BAT_BOLT_BYTES %d\n", bm.row0, bm.rows, bm.byte0, bm.bytes)
 	fmt.Fprintf(&s, "static const uint8_t bat_bolt[BAT_BOLT_ROWS * BAT_BOLT_BYTES] = {\n%s\n};\n", cArray(bm.bits, "    "))
 	return s.Bytes()
@@ -149,8 +149,8 @@ func batteryGoldenSource() []byte {
 		charging bool
 		stamp    bool
 	}{
-		{0, false, true}, {1, false, true}, {5, true, true}, {42, false, true}, {42, true, true},
-		{77, true, false}, {99, false, true}, {100, false, true}, {100, true, false},
+		{0, false, true}, {0, true, true}, {1, false, true}, {5, true, true}, {42, false, true}, {42, true, true},
+		{60, true, true}, {77, true, false}, {99, false, true}, {100, false, true}, {100, true, false},
 	}
 	footer := func(in Input) []byte {
 		const stride = Width / 8

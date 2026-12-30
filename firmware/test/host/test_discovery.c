@@ -44,6 +44,7 @@ void test_discovery(void)
     CHECK_STR(str(battery, "default_entity_id"), "sensor.doormutex_teen_room_battery");
     CHECK_STR(str(battery, "unique_id"), "doormutex_a1b2c3_battery");
     CHECK_STR(str(battery, "device_class"), "battery");
+    CHECK_STR(str(battery, "json_attributes_topic"), t.telemetry); // the gauge's inner values
     const cJSON *charging = cJSON_GetObjectItemCaseSensitive(c, "charging");
     CHECK_STR(str(charging, "default_entity_id"), "binary_sensor.doormutex_teen_room_charging");
     const cJSON *last_restart = cJSON_GetObjectItemCaseSensitive(c, "last_restart");
@@ -110,7 +111,7 @@ void test_discovery(void)
     // Telemetry: unknown values become null.
     dm_telemetry_t tel = {.battery_pct = 87.46f, .battery_mv = 3912, .charging = true, .usb = true, .rssi = -61,
                           .light = "red", .fault = "none", .uptime_s = 42, .firmware = "0.1.0"};
-    char doc[1152];
+    char doc[1280];
     CHECK(dm_telemetry_json(&tel, doc, sizeof(doc)) > 0);
     root = cJSON_Parse(doc);
     CHECK(cJSON_GetObjectItemCaseSensitive(root, "battery")->valuedouble > 87.49 &&
@@ -121,6 +122,7 @@ void test_discovery(void)
     CHECK_STR(str(root, "light"), "red");
     CHECK(cJSON_IsNull(cJSON_GetObjectItemCaseSensitive(root, "lux")));
     CHECK(cJSON_IsNull(cJSON_GetObjectItemCaseSensitive(root, "current"))); // no sense resistor
+    CHECK(cJSON_IsNull(cJSON_GetObjectItemCaseSensitive(root, "gauge")));
     CHECK(cJSON_IsFalse(cJSON_GetObjectItemCaseSensitive(root, "charger_fault")));
     CHECK_INT(cJSON_GetObjectItemCaseSensitive(root, "sleep")->valueint, 0); // awake
     CHECK_STR(str(root, "ota"), "none");
@@ -175,7 +177,7 @@ void test_discovery(void)
     cJSON_Delete(root);
 
     // After a watchdog restart: the outage it saw. Every field at its widest
-    // and the settings still fit the main loop's 1152-byte buffer.
+    // and the settings still fit the main loop's 1280-byte buffer.
     const dm_outage_t outage = {.down_s = 4294967295u, .restarts = 4294967295u, .wifi = true, .ip = false,
                                 .mqtt = false, .wifi_reason = -2147483647, .sock_errno = -2147483647,
                                 .mqtt_error = "ESP_ERR_ESP_TLS_CANNOT_RESOLVE_HOSTNAME"};
@@ -191,6 +193,10 @@ void test_discovery(void)
     settings.away_poll_s = 3600;
     settings.cell_mah = 10000;
     wide.settings = &settings;
+    wide.has_gauge = true;
+    wide.gauge_vf_pct = 100;
+    wide.gauge_full_at_pct = 80;
+    wide.gauge_rep_mah = wide.gauge_full_mah = wide.gauge_nominal_mah = 16383;
     CHECK(dm_telemetry_json(&wide, doc, sizeof(doc)) > 0);
     CHECK(strlen(doc) < sizeof(doc) - 100);
     root = cJSON_Parse(doc);
@@ -201,6 +207,9 @@ void test_discovery(void)
     CHECK(cJSON_GetObjectItemCaseSensitive(set, "sensor_factor")->valuedouble == 99.9);
     CHECK_INT(cJSON_GetObjectItemCaseSensitive(set, "away_poll")->valueint, 3600);
     CHECK_INT(cJSON_GetObjectItemCaseSensitive(set, "cell_mah")->valueint, 10000);
+    const cJSON *g = cJSON_GetObjectItemCaseSensitive(root, "gauge");
+    CHECK_INT(cJSON_GetObjectItemCaseSensitive(g, "full_above")->valueint, 80);
+    CHECK_INT(cJSON_GetObjectItemCaseSensitive(g, "learned_mah")->valueint, 16383);
     CHECK_STR(str(root, "reset"), "net_watchdog");
     CHECK_STR(str(root, "profile"), "a-profile-name-of-31-characters");
     CHECK_INT(cJSON_GetObjectItemCaseSensitive(root, "eink_battery")->valueint, 100);

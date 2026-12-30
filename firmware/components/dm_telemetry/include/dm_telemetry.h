@@ -27,6 +27,15 @@ typedef struct {
     dm_max17055_cfg_t max17055; // sense resistor and cell, for DM_GAUGE_MAX17055
 } dm_power_cfg_t;
 
+// What the MAX17055 works with inside – to see why it reports what it does.
+typedef struct {
+    float vf_pct;      // state of charge by the voltage alone (VFSOC)
+    float full_at_pct; // vf_pct needed to take a charge for complete (FullSOCThr)
+    int rep_mah;       // charge left (RepCap)
+    int full_mah;      // capacity the percentage refers to (FullCapRep)
+    int nominal_mah;   // capacity it has learned for the cell (FullCapNom)
+} dm_gauge_detail_t;
+
 typedef struct {
     bool gauge;         // a fuel gauge answered
     float soc_pct;      // state of charge, valid if gauge
@@ -34,6 +43,8 @@ typedef struct {
     int cell_avg_mv;    // the gauge's average of it (MAX17055), else cell_mv
     bool has_current;   // the gauge measures the cell's current (MAX17055)
     float current_ma;   // averaged, positive into the cell; valid if has_current
+    bool has_detail;    // MAX17055 only
+    dm_gauge_detail_t detail;
     bool charging;      // from the current if there is one, else from CHG
     bool charger_fault; // CHG flashes: a safety timer of the charger has expired
     bool usb;

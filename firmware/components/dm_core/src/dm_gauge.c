@@ -33,6 +33,11 @@ float dm_max17055_ma(uint16_t current, int rsense_mohm)
     return rsense_mohm > 0 ? (float)(int16_t)current * 1.5625f / (float)rsense_mohm : 0.0f;
 }
 
+int dm_max17055_mah(uint16_t cap, int rsense_mohm)
+{
+    return rsense_mohm > 0 ? (int)((int32_t)cap * 5 / rsense_mohm) : 0;
+}
+
 float dm_max17055_pct(uint16_t rep_soc)
 {
     float pct = (float)rep_soc / 256.0f;
@@ -75,6 +80,27 @@ bool dm_chg_blink_feed(dm_chg_blink_t *b, bool level)
         n++;
     }
     return n >= 4;
+}
+
+bool dm_charge_done(dm_charge_done_t *c, bool usb, bool fault, float avg_ma, int avg_mv, int64_t now_ms)
+{
+    if (!usb || avg_ma >= 50.0f) { // unplugged, or a new charge: starts over
+        *c = (dm_charge_done_t){0};
+        return false;
+    }
+    if (fault || avg_ma >= 20.0f || avg_ma <= -20.0f || avg_mv < DM_CHARGE_DONE_MV) {
+        c->waiting = false;
+        return false;
+    }
+    if (!c->waiting) {
+        c->waiting = true;
+        c->since_ms = now_ms;
+    }
+    if (c->told || now_ms - c->since_ms < DM_CHARGE_DONE_MS) {
+        return false;
+    }
+    c->told = true;
+    return true;
 }
 
 bool dm_cell_may_start(bool was_empty, bool gauge, bool usb, int cell_mv, int empty_mv)

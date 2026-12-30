@@ -24,6 +24,7 @@ static struct {
     i2c_master_bus_handle_t bus;
     i2c_master_dev_handle_t gauge;
     bool charging; // from the current, with its hysteresis
+    dm_charge_done_t done;
     esp_timer_handle_t chg_timer;
     bool chg_sampling;
     dm_chg_blink_t blink;      // esp_timer task only
@@ -74,6 +75,19 @@ static esp_err_t m55_wait(uint8_t reg, uint16_t mask, int tries)
 
 // ---- MAX17055
 
+// max17055_full_thr lets the gauge see the end of a charge. Asked at every
+// start: a gauge configured by an older firmware still has the reset value.
+static esp_err_t max17055_full_thr(void)
+{
+    uint16_t thr;
+    ESP_RETURN_ON_ERROR(m55_read(DM_MAX17055_FULL_SOC_THR, &thr), TAG, "FullSOCThr");
+    if (thr == DM_MAX17055_FULL_SOC_THR_EZ) {
+        return ESP_OK;
+    }
+    ESP_LOGI(TAG, "FullSOCThr %04x -> %04x", thr, DM_MAX17055_FULL_SOC_THR_EZ);
+    return m55_write(DM_MAX17055_FULL_SOC_THR, DM_MAX17055_FULL_SOC_THR_EZ);
+}
+
 // max17055_setup loads the EZ configuration if the gauge has been reset –
 // at the first start, and whenever the cell was out or the protection IC
 // had cut it off – or if it was configured for a cell of another capacity
@@ -87,7 +101,7 @@ static esp_err_t max17055_setup(void)
     ESP_RETURN_ON_ERROR(m55_read(DM_MAX17055_STATUS, &status), TAG, "status");
     ESP_RETURN_ON_ERROR(m55_read(DM_MAX17055_DESIGN_CAP, &design), TAG, "DesignCap");
     if (!(status & DM_MAX17055_STATUS_POR) && design == r.design_cap) {
-        return ESP_OK;
+        return max17055_full_thr();
     }
     ESP_RETURN_ON_ERROR(m55_wait(DM_MAX17055_FSTAT, DM_MAX17055_FSTAT_DNR, 200), TAG, "gauge data not ready");
     // Out of hibernate for the configuration, as the implementation guide has it.
@@ -111,7 +125,7 @@ static esp_err_t max17055_setup(void)
     ESP_RETURN_ON_FALSE(!(status & DM_MAX17055_STATUS_POR), ESP_FAIL, TAG, "POR does not clear");
     ESP_LOGI(TAG, "MAX17055 configured: %d mAh, %d mΩ, charge ends at %d mA, empty at %d mV", p.cfg.max17055.design_mah,
              p.cfg.max17055.rsense_mohm, p.cfg.max17055.ichg_term_ma, p.cfg.max17055.vempty_mv);
-    return ESP_OK;
+    return max17055_full_thr();
 }
 
 // max17055_alert switches the ALRT pin's voltage alert on (above mv) or off.
@@ -276,6 +290,20 @@ static void read_max17055(dm_power_t *out)
     out->soc_pct = dm_max17055_pct(soc);
     out->has_current = true;
     out->current_ma = dm_max17055_ma(current, p.cfg.max17055.rsense_mohm);
+    uint16_t vf, thr, rep, full, nom;
+    if (m55_read(DM_MAX17055_VF_SOC, &vf) == ESP_OK && m55_read(DM_MAX17055_FULL_SOC_THR, &thr) == ESP_OK &&
+        m55_read(DM_MAX17055_REP_CAP, &rep) == ESP_OK && m55_read(DM_MAX17055_FULL_CAP_REP, &full) == ESP_OK &&
+        m55_read(DM_MAX17055_FULL_CAP_NOM, &nom) == ESP_OK) {
+        int rs = p.cfg.max17055.rsense_mohm;
+        out->has_detail = true;
+        out->detail = (dm_gauge_detail_t){
+            .vf_pct = dm_max17055_pct(vf),
+            .full_at_pct = dm_max17055_pct(thr),
+            .rep_mah = dm_max17055_mah(rep, rs),
+            .full_mah = dm_max17055_mah(full, rs),
+            .nominal_mah = dm_max17055_mah(nom, rs),
+        };
+    }
 }
 
 static void read_max17048(dm_power_t *out)
@@ -291,6 +319,21 @@ static void read_max17048(dm_power_t *out)
     if (out->soc_pct > 100.0f) {
         out->soc_pct = 100.0f; // the gauge reports a bit above 100 % when full
     }
+}
+
+// learn_full: the charger is done, so the charge the gauge counts is the
+// cell's capacity (see dm_charge_done). Only if the gauge itself, by the
+// voltage, takes the cell for full enough.
+static void learn_full(const dm_power_t *pw)
+{
+    uint16_t rep;
+    if (!pw->has_detail || pw->soc_pct >= 99.0f || pw->detail.vf_pct < pw->detail.full_at_pct ||
+        m55_read(DM_MAX17055_REP_CAP, &rep) != ESP_OK || rep == 0) {
+        return;
+    }
+    esp_err_t err = m55_write(DM_MAX17055_FULL_CAP_REP, rep);
+    ESP_LOGI(TAG, "charged: full is %d mAh now, was %d (%s)", pw->detail.rep_mah, pw->detail.full_mah,
+             esp_err_to_name(err));
 }
 
 void dm_power_read(dm_power_t *out)
@@ -310,6 +353,10 @@ void dm_power_read(dm_power_t *out)
     if (out->has_current) {
         p.charging = dm_charging_from_current(p.charging, out->usb, out->current_ma);
         out->charging = p.charging;
+        if (dm_charge_done(&p.done, out->usb && p.cfg.gpio_pgood >= 0, out->charger_fault, out->current_ma,
+                           out->cell_avg_mv, esp_timer_get_time() / 1000)) {
+            learn_full(out);
+        }
     } else {
         // CHG alone: low while charging, but flashing is the charger's fault signal.
         out->charging = p.cfg.gpio_chg >= 0 && gpio_get_level(p.cfg.gpio_chg) == 0 && !out->charger_fault;

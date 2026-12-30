@@ -65,6 +65,9 @@ typedef struct {
     int battery_mv;      // <= 0 = unknown
     bool has_current;    // the fuel gauge measures the cell's current
     float current_ma;    // positive into the cell, valid if has_current
+    bool has_gauge;      // the fuel gauge's inner values (MAX17055), attributes of the battery in HA
+    int gauge_vf_pct, gauge_full_at_pct;                  // charge by the voltage; what it needs to count as full
+    int gauge_rep_mah, gauge_full_mah, gauge_nominal_mah; // left; of what; the cell's as learned
     bool charging;
     bool charger_fault;  // the charger gave up on a safety timer
     bool usb;            // external power present
