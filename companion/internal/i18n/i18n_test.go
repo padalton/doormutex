@@ -16,6 +16,7 @@ func TestFromEnv(t *testing.T) {
 		{"", "", ""}:                 "en",
 		{"", "", "sv_SE"}:            "en",
 	} {
+		t.Setenv("DOORMUTEX_LANG", "")
 		t.Setenv("LANGUAGE", env[0])
 		t.Setenv("LC_ALL", env[1])
 		t.Setenv("LC_MESSAGES", "")
@@ -23,6 +24,14 @@ func TestFromEnv(t *testing.T) {
 		if got := FromEnv().Lang; got != want {
 			t.Errorf("%v: %s, want %s", env, got, want)
 		}
+	}
+}
+
+func TestFromEnvOwnVariable(t *testing.T) {
+	t.Setenv("LANGUAGE", "de")
+	t.Setenv("DOORMUTEX_LANG", "en")
+	if got := FromEnv().Lang; got != "en" {
+		t.Errorf("DOORMUTEX_LANG=en: %s", got)
 	}
 }
 

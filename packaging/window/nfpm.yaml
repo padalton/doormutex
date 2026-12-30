@@ -1,0 +1,41 @@
+# The packages of the companion's window; packaging/window.sh fills in @…@.
+name: doormutex-companion-ui
+arch: "@ARCH@"
+platform: linux
+version: "@VERSION@"
+section: utils
+vendor: The DoorMutex contributors
+homepage: https://github.com/padalton/doormutex
+maintainer: The DoorMutex contributors <https://github.com/padalton/doormutex/issues>
+description: |-
+  Desktop window for the DoorMutex companion.
+  Shows and sets the light, excludes apps from the microphone rule and
+  changes the companion's settings.
+license: Apache-2.0 AND MIT
+contents:
+  - src: build/window/@ARCH@/app/
+    dst: /usr/lib/doormutex-companion-ui
+    type: tree
+  # Chromium's sandbox where unprivileged user namespaces are off (Ubuntu)
+  - src: build/window/@ARCH@/chrome-sandbox
+    dst: /usr/lib/doormutex-companion-ui/chrome-sandbox
+    file_info: { mode: 04755 }
+  - src: /usr/lib/doormutex-companion-ui/doormutex-companion-ui
+    dst: /usr/bin/doormutex-companion-ui
+    type: symlink
+  - src: packaging/window/doormutex-companion-ui.desktop
+    dst: /usr/share/applications/doormutex-companion-ui.desktop
+  - src: companion/ui/icon.png
+    dst: /usr/share/icons/hicolor/512x512/apps/doormutex-companion-ui.png
+  - src: companion/ui/renderer/icon.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/doormutex-companion-ui.svg
+  - src: LICENSE
+    dst: /usr/share/licenses/doormutex-companion-ui/LICENSE
+# Electron's libraries; the rest comes with these.
+overrides:
+  deb:
+    depends: [doormutex-companion, libgtk-3-0, libnss3, libasound2, libgbm1, xdg-utils]
+  rpm: # library names: Fedora and openSUSE call the packages differently
+    depends: [doormutex-companion, "libgtk-3.so.0()(64bit)", "libnss3.so()(64bit)", "libasound.so.2()(64bit)", "libgbm.so.1()(64bit)", xdg-utils]
+  archlinux:
+    depends: [doormutex-companion, gtk3, nss, alsa-lib, mesa, xdg-utils]

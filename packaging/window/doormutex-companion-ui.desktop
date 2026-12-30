@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=DoorMutex
+GenericName=Traffic light for your door
+GenericName[de]=Ampel für deine Tür
+Comment=See and set the light, change the companion's settings
+Comment[de]=Ampel sehen und setzen, Companion einstellen
+Exec=doormutex-companion-ui
+Icon=doormutex-companion-ui
+Terminal=false
+Categories=Utility;
+Keywords=traffic light;do not disturb;microphone;
+Keywords[de]=Ampel;nicht stören;Mikrofon;
+StartupWMClass=doormutex-companion-ui

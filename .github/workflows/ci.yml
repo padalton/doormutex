@@ -114,6 +114,16 @@ jobs:
           name: doormutex.plasmoid
           path: plasmoid/doormutex.plasmoid
 
+  companion-ui:
+    name: Companion · window
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: node --test companion/ui/test/*.test.js
+
   streamdeck:
     name: Stream Deck · package
     runs-on: ubuntu-latest
@@ -178,6 +188,16 @@ jobs:
           for f in dist/*.pkg.tar.zst; do tar --zstd -tf "$f" | grep -c "usr/share/licenses/doormutex-companion/$n\$" >/dev/null || lacks "$f"; done
           # rpm: the names of the packaged files are in the header
           for f in dist/*.rpm; do grep -ac "$n" "$f" >/dev/null || lacks "$f"; done
+      - name: The companion's window starts from its package
+        run: |
+          ls build/doormutex-companion-ui_*_{amd64,arm64}.{deb,rpm,pkg.tar.zst,AppImage}
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb desktop-file-utils ./dist/doormutex-companion_*_amd64.deb ./build/doormutex-companion-ui_*_amd64.deb >/dev/null
+          desktop-file-validate /usr/share/applications/doormutex-companion-ui.desktop
+          xvfb-run -a doormutex-companion-ui > window.log 2>&1 &
+          # its page has loaded once it has asked for the companion
+          for _ in $(seq 30); do sleep 1; if pgrep -f 'doormutex-companion ui-backend' >/dev/null; then exit 0; fi; done
+          cat window.log; echo "::error::the window did not start"; exit 1
       - name: AUR package matches its .SRCINFO
         run: |
           docker run --rm -v "$PWD/packaging/aur:/aur:ro" archlinux:base-devel bash -c '
