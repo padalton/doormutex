@@ -118,6 +118,14 @@ static void test_charge_done(void)
     }
 }
 
+static void test_charge_learn(void)
+{
+    CHECK(dm_charge_learn(64.0f, 85.0f));
+    CHECK(dm_charge_learn(58.0f, 78.0f));  // the second light on 2026-12-30: stayed at 58 %
+    CHECK(!dm_charge_learn(58.0f, 60.0f)); // the voltage says something else
+    CHECK(!dm_charge_learn(99.5f, 98.0f)); // nothing to correct
+}
+
 static void test_empty(void)
 {
     // Before Wi-Fi starts: an empty cell alone keeps the light asleep.
@@ -184,6 +192,7 @@ void test_gauge(void)
     test_max17055();
     test_charger();
     test_charge_done();
+    test_charge_learn();
     test_empty();
     test_empty_frame();
 }

@@ -323,11 +323,11 @@ static void read_max17048(dm_power_t *out)
 
 // learn_full: the charger is done, so the charge the gauge counts is the
 // cell's capacity (see dm_charge_done). Only if the gauge itself, by the
-// voltage, takes the cell for full enough.
+// voltage, does not contradict.
 static void learn_full(const dm_power_t *pw)
 {
     uint16_t rep;
-    if (!pw->has_detail || pw->soc_pct >= 99.0f || pw->detail.vf_pct < pw->detail.full_at_pct ||
+    if (!pw->has_detail || !dm_charge_learn(pw->soc_pct, pw->detail.vf_pct) ||
         m55_read(DM_MAX17055_REP_CAP, &rep) != ESP_OK || rep == 0) {
         return;
     }

@@ -114,6 +114,13 @@ typedef struct {
 #define DM_CHARGE_DONE_MS 60000
 bool dm_charge_done(dm_charge_done_t *c, bool usb, bool fault, float avg_ma, int avg_mv, int64_t now_ms);
 
+// dm_charge_learn: whether the finished charge is news to the gauge (it shows
+// less than full) and its own estimate from the voltage does not contradict.
+// That estimate is low on a worn cell: 78 % at 4.15 V without current, so the
+// limit is below the gauge's FullSOCThr of 80 %.
+#define DM_CHARGE_LEARN_VF_PCT 70.0f
+bool dm_charge_learn(float soc_pct, float vf_pct);
+
 // ---- empty cell
 
 // How far the cell has to recover before a light that switched itself off

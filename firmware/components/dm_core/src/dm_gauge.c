@@ -103,6 +103,11 @@ bool dm_charge_done(dm_charge_done_t *c, bool usb, bool fault, float avg_ma, int
     return true;
 }
 
+bool dm_charge_learn(float soc_pct, float vf_pct)
+{
+    return soc_pct < 99.0f && vf_pct >= DM_CHARGE_LEARN_VF_PCT;
+}
+
 bool dm_cell_may_start(bool was_empty, bool gauge, bool usb, int cell_mv, int empty_mv)
 {
     if (!gauge || usb || empty_mv <= 0) {
