@@ -114,6 +114,16 @@ jobs:
           name: doormutex.plasmoid
           path: plasmoid/doormutex.plasmoid
 
+  companion-ui:
+    name: Companion · window
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: node --test companion/ui/test/*.test.js
+
   streamdeck:
     name: Stream Deck · package
     runs-on: ubuntu-latest

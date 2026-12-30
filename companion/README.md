@@ -75,6 +75,22 @@ doormutex-companion status
 
 **KDE shortcut:** *System Settings → Keyboard → Shortcuts → Add New → Command or Script* → `doormutex-companion set red 30m`.
 
+## The window
+
+[`ui/`](ui/) is a desktop window for everything the companion does on this computer: the light and what the companion sees right now, the microphone apps, the commands, the settings with a first set-up, the Google sign-in, and the service with its log. In English and German. Calendar, working hours and profiles stay in the hub's web UI.
+
+There is no package for it yet. From the repository, with [Electron](https://www.electronjs.org) installed (Arch: `electron`):
+
+```bash
+electron companion/ui                      # uses ~/.config/doormutex/companion.yaml
+electron companion/ui -config test.yaml    # another config; leaves the service alone
+```
+
+- **It needs a companion of the same age.** It looks for `doormutex-companion` in `~/.local/bin` and in the `PATH`; `DOORMUTEX_COMPANION=/path/to/it` names another one.
+- **No network port:** the window starts `doormutex-companion ui-backend` and talks to it over stdin and stdout, so no web page and no other computer can reach it. The page itself has no access to the system.
+- **The token never goes to the window.** A new one is written to the token file (mode 0600), not to the config.
+- **Your config stays yours:** only the lines of changed settings are rewritten, comments stay, and the version before is kept as `companion.yaml.bak`. Saving restarts the service, which reads its config only at the start; the light may go off for a moment.
+
 ## Apps that don't make the light red
 
 A voice message or a chat while gaming needs no red light. The companion remembers which apps used the microphone lately; pick the ones that should not count:
@@ -124,6 +140,7 @@ on_status:
 ```bash
 go test -race ./...
 golangci-lint run
+node --test ui/test/*.test.js   # the window; needs no Electron
 ```
 
 The tests use synthetic data only: a hand-written `pw-dump` document, a fake `/proc` tree, a fake hub. The D-Bus parts (`internal/desktop`) are thin wrappers; the logic around them (`internal/agent`) is tested with fakes.

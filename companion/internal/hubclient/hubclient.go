@@ -181,6 +181,23 @@ func (c *Client) StopPomodoro(ctx context.Context) error {
 	return c.do(ctx, http.MethodDelete, "/api/v1/pomodoro", nil, nil)
 }
 
+// CalendarAccount is a calendar account of the profile.
+type CalendarAccount struct {
+	Name         string `json:"name"`
+	Connected    bool   `json:"connected"`
+	LoginExpired bool   `json:"login_expired"`
+	Error        string `json:"error,omitempty"`
+}
+
+// CalendarAccounts returns the profile's calendar accounts.
+func (c *Client) CalendarAccounts(ctx context.Context) ([]CalendarAccount, error) {
+	var out struct {
+		Accounts []CalendarAccount `json:"accounts"`
+	}
+	err := c.do(ctx, http.MethodGet, "/api/v1/calendar", nil, &out)
+	return out.Accounts, err
+}
+
 // StartGoogleLogin asks the hub for Google's sign-in URL; Google will
 // redirect the browser to redirectURI (the companion's loopback address).
 func (c *Client) StartGoogleLogin(ctx context.Context, account, redirectURI string) (string, error) {

@@ -112,6 +112,8 @@ func main() {
 		if s, err = micStore(*cfgPath); err == nil {
 			err = appsCmd(s, fs.Args(), os.Stdout)
 		}
+	case "ui-backend": // for the desktop window
+		err = uiBackendCmd(*cfgPath)
 	case "version":
 		fmt.Println(version)
 	default:
@@ -131,8 +133,14 @@ func defaultConfig() string {
 	return filepath.Join(dir, "doormutex", "companion.yaml")
 }
 
-func load(path string) (*Config, error) {
-	c := &Config{Ignore: []string{"easyeffects", "pavucontrol", "pwvucontrol", "plasmashell"}}
+func defaults() *Config {
+	return &Config{Ignore: []string{"easyeffects", "pavucontrol", "pwvucontrol", "plasmashell"}}
+}
+
+// readConfig reads the file as it is; load also resolves the token and
+// checks that everything needed is there.
+func readConfig(path string) (*Config, error) {
+	c := defaults()
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("config: %w (see companion.example.yaml)", err)
@@ -143,16 +151,27 @@ func load(path string) (*Config, error) {
 	if err := c.OnStatus.validate(); err != nil {
 		return nil, fmt.Errorf("config %s: %w", path, err)
 	}
+	return c, nil
+}
+
+func expandHome(p string) string {
+	if rest, ok := strings.CutPrefix(p, "~/"); ok {
+		home, _ := os.UserHomeDir()
+		return filepath.Join(home, rest)
+	}
+	return p
+}
+
+func load(path string) (*Config, error) {
+	c, err := readConfig(path)
+	if err != nil {
+		return nil, err
+	}
 	if v := os.Getenv("DOORMUTEX_TOKEN"); v != "" {
 		c.Token = v
 	}
 	if c.Token == "" && c.TokenFile != "" {
-		p := c.TokenFile
-		if rest, ok := strings.CutPrefix(p, "~/"); ok {
-			home, _ := os.UserHomeDir()
-			p = filepath.Join(home, rest)
-		}
-		t, err := os.ReadFile(p)
+		t, err := os.ReadFile(expandHome(c.TokenFile))
 		if err != nil {
 			return nil, fmt.Errorf("token_file: %w", err)
 		}
@@ -174,11 +193,14 @@ type sampler struct {
 }
 
 func (s *sampler) Sample(ctx context.Context) (hubclient.Report, error) {
-	var r hubclient.Report
 	streams, err := pipewire.Dump(ctx)
 	if err != nil {
-		return r, err
+		return hubclient.Report{}, err
 	}
+	return s.report(streams)
+}
+
+func (s *sampler) report(streams []pipewire.Stream) (r hubclient.Report, err error) {
 	r.Microphone.Active, r.Microphone.Apps = s.microphone(streams)
 	camOn, camApps := pipewire.Active(streams, pipewire.VideoCapture, s.ignore)
 	for _, a := range camera.Users("/proc", s.ignore) {

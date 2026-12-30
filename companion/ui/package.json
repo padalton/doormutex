@@ -1,0 +1,13 @@
+{
+  "name": "doormutex-companion-ui",
+  "productName": "DoorMutex",
+  "version": "0.0.0",
+  "description": "Desktop window for the DoorMutex companion",
+  "license": "Apache-2.0",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js"
+  }
+}

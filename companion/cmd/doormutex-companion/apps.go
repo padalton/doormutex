@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/padalton/doormutex/companion/internal/micapps"
 	"github.com/padalton/doormutex/companion/internal/pipewire"
@@ -35,45 +36,57 @@ func micStore(cfgPath string) (*micapps.Store, error) {
 	}, nil
 }
 
-func appsCmd(s *micapps.Store, args []string, w io.Writer) error {
+// micApp is a line of the list.
+type micApp struct {
+	Name    string     `json:"name"`
+	Last    *time.Time `json:"last"` // nil: ignored, but not used lately
+	Ignored bool       `json:"ignored"`
+}
+
+// micAppList is the history, then ignored apps that are not in it.
+func micAppList(s *micapps.Store) ([]micApp, error) {
 	uses, err := s.History()
 	if err != nil {
-		return fmt.Errorf("history: %w", err)
+		return nil, fmt.Errorf("history: %w", err)
 	}
 	ignored, err := s.Ignored()
 	if err != nil {
-		return fmt.Errorf("ignore list: %w", err)
+		return nil, fmt.Errorf("ignore list: %w", err)
 	}
-	// The list: the history, then ignored apps that are not in it. An entry
-	// written by hand may cover an app under another spelling.
-	names := make([]string, 0, len(uses)+len(ignored))
-	covered := map[string]bool{}
+	list := make([]micApp, 0, len(uses)+len(ignored))
+	covered := map[string]bool{} // an entry written by hand may have another spelling
 	for _, u := range uses {
-		names = append(names, u.Name)
-		if e := pipewire.MatchLabel(u.Name, ignored); e != "" {
-			covered[e] = true
-		}
+		e := pipewire.MatchLabel(u.Name, ignored)
+		covered[e] = true
+		list = append(list, micApp{Name: u.Name, Last: &u.Last, Ignored: e != ""})
 	}
 	for _, e := range ignored {
 		if !covered[e] {
-			names = append(names, e)
+			list = append(list, micApp{Name: e, Ignored: true})
 		}
 	}
+	return list, nil
+}
 
+func appsCmd(s *micapps.Store, args []string, w io.Writer) error {
+	list, err := micAppList(s)
+	if err != nil {
+		return err
+	}
 	if len(args) == 0 {
-		if len(names) == 0 {
+		if len(list) == 0 {
 			_, err := fmt.Fprintln(w, "No app has used the microphone since the companion keeps this list.")
 			return err
 		}
-		for i, n := range names {
+		for i, a := range list {
 			when, state := "–", "red"
-			if i < len(uses) {
-				when = uses[i].Last.Local().Format("2006-01-02 15:04")
+			if a.Last != nil {
+				when = a.Last.Local().Format("2006-01-02 15:04")
 			}
-			if pipewire.MatchLabel(n, ignored) != "" {
+			if a.Ignored {
 				state = "ignored"
 			}
-			if _, err := fmt.Fprintf(w, "%2d  %-16s  %-7s  %s\n", i+1, when, state, n); err != nil {
+			if _, err := fmt.Fprintf(w, "%2d  %-16s  %-7s  %s\n", i+1, when, state, a.Name); err != nil {
 				return err
 			}
 		}
@@ -82,17 +95,27 @@ func appsCmd(s *micapps.Store, args []string, w io.Writer) error {
 	if len(args) < 2 {
 		return errors.New(appsUsage)
 	}
-	name := strings.TrimSpace(strings.Join(args[1:], " "))
-	if i, err := strconv.Atoi(name); err == nil {
-		if i < 1 || i > len(names) {
+	name := strings.Join(args[1:], " ")
+	if i, err := strconv.Atoi(strings.TrimSpace(name)); err == nil {
+		if i < 1 || i > len(list) {
 			return fmt.Errorf("no number %d in the list (see doormutex-companion apps)", i)
 		}
-		name = names[i-1]
+		name = list[i-1].Name
 	}
+	return setMicApp(s, args[0], name, w)
+}
+
+// setMicApp does "ignore" and "allow".
+func setMicApp(s *micapps.Store, verb, name string, w io.Writer) error {
+	name = strings.TrimSpace(name)
 	if name == "" || strings.HasPrefix(name, "#") || strings.ContainsAny(name, "\r\n") {
 		return errors.New(appsUsage)
 	}
-	switch args[0] {
+	ignored, err := s.Ignored()
+	if err != nil {
+		return fmt.Errorf("ignore list: %w", err)
+	}
+	switch verb {
 	case "ignore":
 		if e := pipewire.MatchLabel(name, ignored); e != "" {
 			_, err = fmt.Fprintf(w, "%s is ignored already (entry %q).\n", name, e)
