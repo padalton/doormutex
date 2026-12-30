@@ -47,6 +47,35 @@ func TestParseAndActive(t *testing.T) {
 	}
 }
 
+func TestLabels(t *testing.T) {
+	for _, c := range []struct {
+		s     Stream
+		label string
+	}{
+		{Stream{App: "Element", Binary: "electron"}, "Element (electron)"},
+		{Stream{App: "parecord", Binary: "parecord"}, "parecord"},
+		{Stream{App: "Game (beta)"}, "Game (beta)"},
+	} {
+		c.s.Class, c.s.State = AudioCapture, "running"
+		if got := c.s.Label(); got != c.label {
+			t.Errorf("label = %q, want %q", got, c.label)
+		}
+		for _, entry := range []string{c.label, strings.ToUpper(c.label), c.s.App} {
+			if on, _ := Active([]Stream{c.s}, AudioCapture, []string{entry}); on {
+				t.Errorf("%q does not cover %q", entry, c.label)
+			}
+			if MatchLabel(c.label, []string{"x", entry}) != entry {
+				t.Errorf("MatchLabel: %q does not cover %q", entry, c.label)
+			}
+		}
+	}
+	// One Electron app ignored is not all of them.
+	slack := Stream{Class: AudioCapture, State: "running", App: "Slack", Binary: "electron"}
+	if on, _ := Active([]Stream{slack}, AudioCapture, []string{"Element (electron)", ""}); !on {
+		t.Error("another app of the same binary is ignored too")
+	}
+}
+
 func TestParseRejectsGarbage(t *testing.T) {
 	if _, err := Parse(strings.NewReader("not json")); err == nil {
 		t.Error("expected an error")

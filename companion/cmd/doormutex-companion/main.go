@@ -9,6 +9,7 @@
 //	doormutex-companion set LIGHT [UNTIL]       set the light by hand, e.g. "set red 30m", "set auto" (shortcuts, Stream Deck)
 //	doormutex-companion status                  print the current state
 //	doormutex-companion pomodoro 25|50|stop     start or stop a pomodoro
+//	doormutex-companion apps [ignore|allow APP] apps that used the microphone; which of them don't count
 package main
 
 import (
@@ -36,6 +37,7 @@ import (
 	"github.com/padalton/doormutex/companion/internal/googlelogin"
 	"github.com/padalton/doormutex/companion/internal/hubclient"
 	"github.com/padalton/doormutex/companion/internal/i18n"
+	"github.com/padalton/doormutex/companion/internal/micapps"
 	"github.com/padalton/doormutex/companion/internal/pipewire"
 )
 
@@ -105,10 +107,15 @@ func main() {
 		err = statusCmd(*cfgPath)
 	case "pomodoro":
 		err = pomodoroCmd(*cfgPath, fs.Args())
+	case "apps":
+		var s *micapps.Store
+		if s, err = micStore(*cfgPath); err == nil {
+			err = appsCmd(s, fs.Args(), os.Stdout)
+		}
 	case "version":
 		fmt.Println(version)
 	default:
-		err = fmt.Errorf("unknown command %q (want run, check, google, set, status, pomodoro, version)", cmd)
+		err = fmt.Errorf("unknown command %q (want run, check, google, set, status, pomodoro, apps, version)", cmd)
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "doormutex-companion:", err)
@@ -160,6 +167,9 @@ func load(path string) (*Config, error) {
 // sampler reads PipeWire, /proc and logind.
 type sampler struct {
 	ignore []string
+	mic    *micapps.Store // apps whose microphone doesn't count, and the history
+	record bool           // note who uses the microphone
+	log    *slog.Logger
 	lock   *desktop.Logind // nil: lock unknown → unlocked
 }
 
@@ -169,7 +179,7 @@ func (s *sampler) Sample(ctx context.Context) (hubclient.Report, error) {
 	if err != nil {
 		return r, err
 	}
-	r.Microphone.Active, r.Microphone.Apps = pipewire.Active(streams, pipewire.AudioCapture, s.ignore)
+	r.Microphone.Active, r.Microphone.Apps = s.microphone(streams)
 	camOn, camApps := pipewire.Active(streams, pipewire.VideoCapture, s.ignore)
 	for _, a := range camera.Users("/proc", s.ignore) {
 		camOn = true
@@ -182,6 +192,27 @@ func (s *sampler) Sample(ctx context.Context) (hubclient.Report, error) {
 		}
 	}
 	return r, nil
+}
+
+// microphone applies the microphone's own ignore list on top of the general
+// one. Trouble with its files is logged and never stops the detection.
+func (s *sampler) microphone(streams []pipewire.Stream) (bool, []string) {
+	ignored, err := s.mic.Ignored()
+	if err != nil {
+		s.log.Warn("microphone ignore list", "err", err)
+	}
+	if s.record {
+		var labels []string
+		for _, st := range pipewire.Capturing(streams, pipewire.AudioCapture, s.ignore) {
+			if l := st.Label(); !slices.Contains(labels, l) {
+				labels = append(labels, l)
+			}
+		}
+		if err := s.mic.Record(labels); err != nil {
+			s.log.Warn("microphone history", "err", err)
+		}
+	}
+	return pipewire.Active(streams, pipewire.AudioCapture, slices.Concat(s.ignore, ignored))
 }
 
 func appendNew(list []string, v string) []string {
@@ -202,7 +233,11 @@ func run(path string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	s := &sampler{ignore: cfg.Ignore}
+	mic, err := micStore(path)
+	if err != nil {
+		return err
+	}
+	s := &sampler{ignore: cfg.Ignore, mic: mic, record: true, log: log}
 	var power chan agent.Power
 	if l, err := desktop.NewLogind(); err != nil {
 		log.Warn("logind unavailable: no lock detection, no goodbye before suspend", "err", err)
@@ -263,7 +298,11 @@ func check(path string) error {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	s := &sampler{ignore: cfg.Ignore}
+	mic, err := micStore(path)
+	if err != nil {
+		return err
+	}
+	s := &sampler{ignore: cfg.Ignore, mic: mic, log: slog.Default()}
 	if l, err := desktop.NewLogind(); err != nil {
 		fmt.Println("lock:       unknown –", err)
 	} else {
