@@ -29,6 +29,7 @@ type window struct {
 	in    io.WriteCloser
 	lines chan map[string]any
 	id    int
+	early []map[string]any // came while something else was waited for
 	seen  *strings.Builder // everything the backend ever wrote
 }
 
@@ -80,6 +81,11 @@ func startBackend(t *testing.T, b *uiBackend) *window {
 
 func (w *window) wait(what string, ok func(map[string]any) bool) map[string]any {
 	w.t.Helper()
+	if i := slices.IndexFunc(w.early, ok); i >= 0 {
+		m := w.early[i]
+		w.early = slices.Delete(w.early, i, i+1)
+		return m
+	}
 	timeout := time.After(5 * time.Second)
 	for {
 		select {
@@ -87,6 +93,7 @@ func (w *window) wait(what string, ok func(map[string]any) bool) map[string]any 
 			if ok(m) {
 				return m
 			}
+			w.early = append(w.early, m) // an event may overtake an answer
 		case <-timeout:
 			w.t.Fatalf("timeout waiting for %s", what)
 		}
