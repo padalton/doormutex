@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -295,5 +296,35 @@ func TestUIActions(t *testing.T) {
 	}
 	if _, e := w.try("nonsense", nil); e == "" {
 		t.Error("unknown method is accepted")
+	}
+}
+
+// A recording is noted although the window never asks for the live state: it
+// shows another page or is hidden behind the recording app.
+func TestUIBackendRecordsWithoutBeingAsked(t *testing.T) {
+	for _, record := range []bool{true, false} {
+		dir := t.TempDir()
+		dump := `[{"id":1,"type":"PipeWire:Interface:Node","info":{"state":"running","props":{` +
+			`"media.class":"Stream/Input/Audio","application.name":"Element","application.process.binary":"electron"}}}]`
+		script := "#!/bin/sh\necho '" + dump + "'\n"
+		if err := os.WriteFile(filepath.Join(dir, "pw-dump"), []byte(script), 0o700); err != nil { // #nosec G306 -- a program
+			t.Fatal(err)
+		}
+		t.Setenv("PATH", dir)
+		mic := &micapps.Store{HistoryFile: filepath.Join(dir, "history.json"), IgnoreFile: filepath.Join(dir, "ignore.txt")}
+		startBackend(t, &uiBackend{
+			path: filepath.Join(dir, "companion.yaml"), mic: mic,
+			sampler: &sampler{mic: mic, log: slog.New(slog.DiscardHandler), record: record},
+		})
+		var uses []micapps.Use
+		for end := time.Now().Add(3 * time.Second); len(uses) == 0 && time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+			uses, _ = mic.History()
+			if !record && time.Until(end) < 2700*time.Millisecond {
+				break
+			}
+		}
+		if got := len(uses) == 1 && uses[0].Name == "Element (electron)"; got != record {
+			t.Errorf("record %v: history = %+v", record, uses)
+		}
 	}
 }

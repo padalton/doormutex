@@ -52,6 +52,8 @@ type uiReply struct {
 	Data   any    `json:"data,omitempty"`
 }
 
+const recordEvery = 2 * time.Second
+
 type uiBackend struct {
 	path    string // the config file
 	mic     *micapps.Store
@@ -104,6 +106,9 @@ func (b *uiBackend) serve(ctx context.Context, in io.Reader, out io.Writer) erro
 	var wg sync.WaitGroup
 	defer wg.Wait()
 	defer cancel()
+	if b.sampler.record {
+		wg.Go(func() { b.recordApps(ctx) })
+	}
 	sc := bufio.NewScanner(in)
 	sc.Buffer(make([]byte, 64<<10), 1<<20)
 	for sc.Scan() {
@@ -324,6 +329,21 @@ func (b *uiBackend) live(ctx context.Context) (any, error) {
 		}
 	}
 	return l, nil
+}
+
+// recordApps keeps the history while no service does it, whatever page the
+// window shows and also when it is hidden behind the recording app.
+func (b *uiBackend) recordApps(ctx context.Context) {
+	tick := time.NewTicker(recordEvery)
+	defer tick.Stop()
+	for {
+		_, _ = b.live(ctx) // the overview shows what is wrong
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		}
+	}
 }
 
 // uiConfig is what the window shows and saves. The token itself never goes
