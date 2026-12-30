@@ -632,7 +632,8 @@ static const uint8_t bat_labels[101][BAT_LABEL_ROWS * BAT_LABEL_BYTES] = {
     },
 };
 
-// The charging bolt: pixels turned white over the level.
+// The charging bolt: its pixels are white over the
+// level and black over the empty part.
 #define BAT_BOLT_ROW0 182
 #define BAT_BOLT_ROWS 16
 #define BAT_BOLT_BYTE0 20

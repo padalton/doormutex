@@ -304,12 +304,15 @@ func (c *canvas) battery(f font.Face, base int, b Battery) {
 	c.rect(x0, y0, x1, y1, true)
 	c.rect(x0+2, y0+2, x1-2, y1-2, false)
 	c.rect(x1, y0+3, x1+3, y1-3, true)
-	if fill := (x1 - x0 - 6) * p / 100; fill > 0 {
+	fill := (x1 - x0 - 6) * p / 100
+	if fill > 0 {
 		c.rect(x0+3, y0+3, x0+3+fill, y1-3, true)
 	}
 	if b.Charging {
-		// A bolt in white with a black outline, over the level.
-		c.fill(image.Rect(x0, y0-2, x1, y1+2), batteryBolt(x0, y0), false)
+		// A bolt that stands out at every level: white over the level, black
+		// over the empty part.
+		c.fill(image.Rect(x0, y0-2, x0+3+fill, y1+2), batteryBolt(x0, y0), false)
+		c.fill(image.Rect(x0+3+fill, y0-2, x1, y1+2), batteryBolt(x0, y0), true)
 	}
 	label := strconv.Itoa(p) + "%"
 	c.text(f, x0-4-width(f, label), base, label)
