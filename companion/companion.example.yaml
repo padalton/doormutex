@@ -9,3 +9,10 @@ ignore: [easyeffects, pavucontrol, pwvucontrol, plasmashell]
 notify: true # desktop notification on every change of the light
 poll: 2s # how often microphone, camera and lock are checked
 interval: 30s # heartbeat at least this often
+# Run a command when the status changes, e.g. to turn the PC's lights red.
+# Keys: free, working, dnd, away; "default" is for every status without its own
+# entry and for a hub that cannot be reached. Each command is a list (program,
+# then its arguments) and is started without a shell. See the README.
+# on_status:
+#   dnd: [openrgb, -d, my case, -m, static, -c, FF0000]
+#   default: [openrgb, -d, my case, -m, rainbow]
