@@ -140,7 +140,7 @@ What depends on where a light hangs, on its lenses and on its cell can be change
 | `brightness` | Brightness | 1–100 % | 100 | of the lamps in a normally lit room. A light ships bright rather than dim: a lamp that is too weak looks broken before anybody finds the setting |
 | `brightness_dark` | Brightness in the dark | 5–100 % | 50 | the share of `brightness` that is left in a dark room, with a [light sensor](#power). 100 = the sensor never dims |
 | `level_red`, `level_yellow`, `level_green` | Red / Yellow / Green level | 5–100 % | 100 | evens out the colours: a lamp that looks too bright next to the others gets less. `lamps all` shows them side by side |
-| `sensor_factor` | Light sensor factor | 0.1–100 | 1 (PCB v1: 25) | the sensor's reading × this = the light in the room, for a sensor behind a pinhole or a light guide. `show` prints the result |
+| `sensor_factor` | Light sensor factor | 0.1–100 | 1 (PCB v1: 25) | the sensor's reading × this = the light in the room, for a sensor behind a pinhole or a light guide; the 25 is for the open pinhole, with a [light guide](../enclosure/README.md#light-guide) calibrate each light. `show` prints the result |
 | `away_poll` | Away: look every | 0, 30–3600 s | 120 | asleep this long between two looks in away mode; 0 = stay connected. Home Assistant's field takes anything below 30 as 30 |
 | `cell_mah` | Cell capacity | 500–10000 mAh | 3000 | what is printed on the cell (PCB v1's fuel gauge; the breadboard's works from the voltage alone). Changing it makes the gauge start over: it estimates the charge from the voltage until it has seen the cell for a while |
 

@@ -21,7 +21,7 @@ A parametric miniature traffic light in OpenSCAD, in two builds: for [PCB v1](#p
 
 *The first light, 2026-12-15: the first print with the first board in it, and where it hangs – on the stair railing, held by the side plate's magnets.*
 
-**Status: v0.** The PCB build has been printed once and holds the first light: lenses, visors, the e-paper module and the board fit, the display window lines up. What the assembly showed is in the model but has not been printed again: [the e-ink screws' holes](#to-buy), the cover screws' holes, and [how the board goes in](#assembly). The light sensor gets too little light through its pinhole – [see below](#measured-and-still-to-verify). The breadboard build has not been printed: its modules are in the model as measured on the parts or as their makers' drawings give them (see [below](#measured-and-still-to-verify)), and the back cover's layout follows from that – print it and try the modules on it before wiring anything.
+**Status: v0.** The PCB build has been printed once and holds the first light: lenses, visors, the e-paper module and the board fit, the display window lines up. What the assembly showed is in the model but has not been printed again: [the e-ink screws' holes](#to-buy), the cover screws' holes, and [how the board goes in](#assembly). The light sensor needs a [light guide](#light-guide) in its pinhole. The breadboard build has not been printed: its modules are in the model as measured on the parts or as their makers' drawings give them (see [below](#measured-and-still-to-verify)), and the back cover's layout follows from that – print it and try the modules on it before wiring anything.
 
 ## PCB build
 
@@ -29,7 +29,7 @@ A parametric miniature traffic light in OpenSCAD, in two builds: for [PCB v1](#p
 
 - The board lies against the back of the reflector cones, held by four bosses of the front shell (M2.5 self-tapping, nylon at the top: the antenna is 11 mm away). The cones' back opening is 7 mm for the two SMD LEDs.
 - The sign is 66 mm high (52 in the breadboard build): the e-paper module hangs upside down, its PH2.0 plug at the top, the board's socket above it. The cable turns over in the 9 mm between the plug and the chamber wall and lies behind the module. The light is 206 mm tall.
-- A 2.4 mm pinhole in the front face, in the top corner of the green chamber, and behind it a hood around the light sensor on the board (2.35 mm tall), which keeps the lamps' light away from it. The hood ends 1 mm above the board.
+- A 2.4 mm pinhole in the front face, in the top corner of the green chamber, and behind it a hood around the light sensor on the board (2.35 mm tall), which keeps the lamps' light away from it. The hood ends 1 mm above the board. A piece of acrylic rod in the hole brings the light to the sensor, see [Light guide](#light-guide).
 - USB-C in the middle of the bottom: the socket's mouth is 0.1 mm above the bottom wall, the recess for the plug ends 0.6 mm in front of it. A 2 mm hole through the bottom wall and the foot for a pin to press the INFO button; pin holes in the back cover for RESET and BOOT.
 - The corner ribs (cover, foot and side screws) start behind the board.
 - **The board sets the height.** From the USB-C socket's mouth (0.6 mm past the bottom edge) to the tip of the antenna (4.8 mm past the top edge) the board takes 196.9 mm of the 202.4 mm inside. The socket sits 0.1 mm above the bottom wall; the spare 5.4 mm are above the antenna, under the roof. `roof_h = 1` would make the light 202 mm tall and leave 1.4 mm there – not worth the antenna's clearance. A shorter light needs a new board: the lamps' pitch and the sign's height are the board's.
@@ -62,6 +62,7 @@ A parametric miniature traffic light in OpenSCAD, in two builds: for [PCB v1](#p
 | M2.5 × 6 or × 8, two of them nylon | 4 | the board (PCB build); the bosses' holes are 8 mm deep and the board takes 1.6 mm. The nylon ones go to the top, next to the antenna; they cut no thread, so run a steel screw in and out first |
 | M2.5 × 5 | 6–8 | charger, fuel gauge, light sensor (breadboard build only) |
 | Rubber or silicone sheet, 0.5–1 mm | ~45 × 45 mm + 40 × 190 mm | anti-slip pad for the contact faces |
+| Clear acrylic (PMMA) round rod, Ø 2 mm | 17 mm | [light guide](#light-guide) for the light sensor (PCB build) |
 | Velcro strap, 10–12 mm | ~25 cm | holds the cell holder |
 | 1.75 mm filament | 6 × 3 mm | dowels for the visors |
 | 5 mm LEDs red / yellow / green | 1 each | from the breadboard kit |
@@ -123,10 +124,22 @@ Everything except the lenses can be printed in PLA as well:
 - Plug the e-paper cable into the board's socket J2.
 - **Put the board in with its USB-C end first, at an angle, and lower the antenna end last – never the other way round.** The USB-C socket reaches past the board's bottom edge and has to slide down to the bottom wall; the room to tilt the board is at the top, where 5 mm are spare above the antenna. Thread it in slowly: the e-paper cable folds behind the module, and nothing may press on the antenna.
 - Four M2.5 screws into the bosses, the two nylon ones at the top next to the antenna; then the back cover.
+- The [light guide](#light-guide) goes in last, from the front.
 
 <p><img src="images/exploded-breadboard.png" alt="Exploded view of the breadboard build: the back cover with its posts, standoffs and the cell holder's cradle, the shell, lenses, visors and the foot" width="240"></p>
 
 Charging in place: the foot's slot leaves the USB-C socket open towards the back. On top of a post an angled (90°) plug fits; with a straight cable, lift the light off.
+
+### Light guide
+
+PCB build. Through the open pinhole the light sensor gets hardly any light. A piece of clear acrylic rod, Ø 2 mm, in the 2.4 mm hole changes that: in the first light, at the same room light, the sensor got about 20 times as much.
+
+1. **Length: 17 mm** in both lights built so far. Check yours: push the rod in straight and gently until it meets resistance (18 mm there), mark it at the front face and take 1 mm off. It must not press on the sensor.
+2. **Ends:** saw the rod rather than snipping it, acrylic splinters. The ends have to be smooth and clean: sand them (400, then 1000 grit) or melt them smooth briefly with a lighter.
+3. **Try it before you glue it.** Then a small drop of wood or craft glue at the rim of the hole. Keep glue off both ends of the rod, and use no superglue: its vapour can cloud the acrylic.
+4. **Calibrate every light on its own.** Hold a phone with a lux meter app next to the rod, facing the same way, where the light will hang and in normal room light. New `sensor_factor` = old factor × phone ÷ the light's reading; set it in Home Assistant or [on the console](../firmware/README.md#settings), and read the light again a quarter of a minute later.
+
+The two lights came out at 11.9 and 5.6, so there is no value for everybody; the firmware's default of 25 is for the hole without a rod. Don't calibrate with a desk lamp pointing at the light: the rod takes in mostly what comes from straight ahead, a phone sees much wider, and the result then depends on the angle. Dim light is what counts – from 200 lx up the lamps are at the full setting anyway.
 
 ## Parameters
 
@@ -193,7 +206,7 @@ Still open:
 - **The breadboard build's back cover has not been printed.** The model first had the DevKit's buttons, its USB-C socket and the charger's holes in the wrong places and no antenna past the board's edge; the cover has been laid out again from the values above. Check on a print: the DevKit under its lips, the two upper posts on the module's shield can, the pin holes over BOOT and RESET, the charger on its four standoffs.
 - The cell holder is 20.5 mm deep and leaves about 3 mm behind the yellow and red LEDs: bend their leads flat right behind the LED.
 - In the PCB build the e-paper module's lower edge is 0.1 mm above the bottom wall. It fits in the first print; the module's 3 mm holes leave it some play on M2 screws until they are tight. The deeper screw holes (3.2 mm) and the washers have not been printed yet.
-- **The light sensor's pinhole lets too little light through:** in the enclosure the sensor reads about 1 lx where it read 30 lx open on the bench, and with a torch on the hole the lamps still were not bright. The firmware now takes a factor of 25 for it and dims to 60 % at most ([`sdkconfig.defaults.pcb`](../firmware/sdkconfig.defaults.pcb)); a wider hole or a piece of light guide in it is still to try.
+- **The light sensor's pinhole** lets too little light through on its own: about 1 lx where the sensor read 30 lx open on the bench. With a [light guide](#light-guide) the sensor follows the room (2026-12-30, two lights). Open: a comparison in daylight, and whether a rod in a tighter hole gives the same factor in every light.
 - Adafruit 5580 / 4162: hole positions (Adafruit's usual 0.1″ from the edges is assumed).
 - Whether the light sensor gives useful values through the top window (it sees the ceiling light, not the hallway).
 - Antenna: the DevKit's antenna ends about 9 mm above the sign, behind the green chamber, and the charger starts 1.5 mm above its tip; with the side plate on a steel rail, check RSSI.
