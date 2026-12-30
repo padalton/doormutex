@@ -208,6 +208,18 @@ function showSettings() {
   if (config.hub) $("#hub-open").href = config.hub;
 }
 
+// showTexts puts a language into the page; what is typed already stays.
+function showTexts(l) {
+  ({ texts, lang } = l);
+  document.documentElement.lang = lang;
+  for (const e of $$("[data-t]")) e.textContent = t(e.dataset.t);
+  $("#language").replaceChildren(
+    el("option", { value: "", textContent: t("settings.language_system") }),
+    ...l.languages.map(([code, name]) => el("option", { value: code, textContent: name, lang: code })));
+  $("#language").value = l.choice;
+  showHub();
+}
+
 async function showGoogle() {
   let accounts = [];
   try {
@@ -328,6 +340,12 @@ function wire() {
   for (const b of $$("[data-action]")) b.addEventListener("click", () => act(b, () => showDiagnosis(b.dataset.action)));
   $("#log-reload").addEventListener("click", (e) => act(e.target, () => showDiagnosis()));
   $("#retry").addEventListener("click", start);
+  $("#language").addEventListener("change", (e) => act(e.target, async () => {
+    showTexts(await window.companion.setLanguage(e.target.value));
+    $("#token").placeholder = config.token_set ? t("settings.token_set") : "";
+    await call("connect"); // the light's texts come from the companion
+    await showGoogle();
+  }));
   $("#hub-test").addEventListener("click", (e) => act(e.target, async () => {
     const st = await call("hub.test", { hub: $("#hub").value, token: $("#token").value });
     notice(t("settings.test_ok", { state: st.summary }));
@@ -374,9 +392,7 @@ function wire() {
 }
 
 (async () => {
-  ({ texts, lang } = await window.companion.texts());
-  document.documentElement.lang = lang;
-  for (const e of $$("[data-t]")) e.textContent = t(e.dataset.t);
+  showTexts(await window.companion.texts());
   wire();
   await start();
 })();

@@ -1,6 +1,7 @@
 {
   "name": "doormutex-companion-ui",
   "productName": "DoorMutex",
+  "desktopName": "doormutex-companion-ui.desktop",
   "version": "0.0.0",
   "description": "Desktop window for the DoorMutex companion",
   "license": "Apache-2.0",

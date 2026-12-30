@@ -43,12 +43,15 @@ func New(lang string) *Catalog {
 	return c
 }
 
-// FromEnv picks the language like gettext: LANGUAGE (a list), LC_ALL,
-// LC_MESSAGES, LANG – e.g. "de_AT.UTF-8" → de.
+// FromEnv picks the language: DOORMUTEX_LANG, then like gettext LANGUAGE (a
+// list), LC_ALL, LC_MESSAGES, LANG – e.g. "de_AT.UTF-8" → de.
 func FromEnv() *Catalog {
 	var wanted []string
+	if v := os.Getenv("DOORMUTEX_LANG"); v != "" {
+		wanted = append(wanted, v)
+	}
 	if v := os.Getenv("LANGUAGE"); v != "" {
-		wanted = strings.Split(v, ":")
+		wanted = append(wanted, strings.Split(v, ":")...)
 	}
 	for _, k := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
 		if v := os.Getenv(k); v != "" {

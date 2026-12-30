@@ -27,13 +27,13 @@ function isExecutable(p) {
 class Backend {
   // onEvent(name, data): "state" and "offline" from the companion, and
   // "stopped" with a reason when it has ended.
-  constructor(program, args, onEvent) {
+  constructor(program, args, onEvent, env = process.env) {
     this.pending = new Map();
     this.next = 1;
     this.onEvent = onEvent;
     this.stopped = null;
     this.errors = "";
-    this.child = spawn(program, ["ui-backend", ...args], { stdio: ["pipe", "pipe", "pipe"] });
+    this.child = spawn(program, ["ui-backend", ...args], { stdio: ["pipe", "pipe", "pipe"], env });
     this.child.on("error", (err) => this.stop(err.message));
     this.child.on("close", () => this.stop(this.errors.trim().split("\n").pop() || "ended"));
     this.child.stdin.on("error", () => {}); // it ended: "close" says so

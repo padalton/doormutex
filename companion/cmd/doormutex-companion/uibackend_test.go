@@ -173,7 +173,7 @@ func TestUIFirstSetup(t *testing.T) {
 	if c["exists"] != false || c["token_set"] != false || c["poll"] != 2.0 {
 		t.Errorf("config = %v", c)
 	}
-	if _, e := w.try("hub.test", map[string]any{"hub": hub.URL, "token": "wrong"}); !strings.Contains(e, "401") {
+	if _, e := w.try("hub.test", map[string]any{"hub": hub.URL, "token": "wrong"}); !strings.Contains(e, "does not accept this token") {
 		t.Errorf("wrong token: %q", e)
 	}
 	w.call("hub.test", map[string]any{"hub": hub.URL + "/", "token": testToken})

@@ -73,7 +73,7 @@ The target, sorted by priority. Not all of it exists yet – the [roadmap](#road
 - **Manual override with duration:** from 15 min to "until end of work day", "until the next automatic change" or indefinite; "auto" resets
 - **KDE Plasma widget** (panel and desktop): see the detected state and its reason, override with a time, pomodoro
 - **Desktop notification** on every state change
-- **A window** for the companion's settings and state (Electron; no package yet), see the [companion](companion/README.md#the-window)
+- **A window** for the companion's settings and state (Electron, English and German, a package of its own), see the [companion](companion/README.md#the-window)
 - **Run a command** when the status changes, e.g. to turn the PC's lights red – off by default, see the [companion](companion/README.md#run-a-command-when-the-status-changes)
 - **Last call** and **failsafe** (see Signals)
 - **Home Assistant via MQTT discovery:** state, state-change event, current slot, next free slot, battery
@@ -720,7 +720,7 @@ In repositories of their own: the project homepage [doormutex-site](https://gith
 
 - **CI/CD (GitHub Actions):**
   - hub: tests (incl. MQTT integration against a throwaway Mosquitto), lint, Docker build ✅, multi-arch image (amd64/arm64) on GHCR: `:edge` from main, `:X.Y.Z`/`:latest` from release tags ✅
-  - releases from a tag `vX.Y.Z` with [GoReleaser](.goreleaser.yaml) ✅: hub and companion for Linux amd64/arm64, companion as `.deb`/`.rpm`/`.pkg.tar.zst`, checksums signed keyless (Sigstore) – see [RELEASING.md](RELEASING.md)
+  - releases from a tag `vX.Y.Z` with [GoReleaser](.goreleaser.yaml) ✅: hub and companion for Linux amd64/arm64, companion as `.deb`/`.rpm`/`.pkg.tar.zst`, its window as the same and as an AppImage ([`packaging/window.sh`](packaging/window.sh)), checksums signed keyless (Sigstore) – see [RELEASING.md](RELEASING.md)
   - AUR package [`doormutex-companion-bin`](packaging/aur/) from the release files: the workflow is ready, but the package is **not on the AUR yet**: the AUR has paused the registration of new accounts (as of 2026-12-03), and the release job skips the upload until there is an account with a key
   - widget as `.plasmoid` for the [KDE Store](https://store.kde.org/p/2380911) ✅ (release asset; the upload stays manual)
   - Stream Deck plugin package ✅ (release asset, built on every pull request)
@@ -902,3 +902,4 @@ Answered since: the project domain and homepage (doormutex.org, see [Google sign
 | 2026-12-30 | PCB v1: a 17 mm piece of clear 2 mm acrylic rod in the light sensor's pinhole, calibrated per light with `sensor_factor`; the firmware's default stays at 25, for the hole without a rod | the rod brings about 20 times the light to the sensor and fits the printed shell as it is. The first two lights needed 11.9 and 5.6, too far apart for a common default |
 | 2026-12-30 | Companion: apps can be excluded from "microphone = red" (`doormutex-companion apps`), picked from a local history of the apps that used it; the camera still counts | a voice message or a chat while gaming needs no red light. The choice goes by name and program together, because many apps share a program (`electron`) or a library's name; it is per app, a call in an excluded app does not count either |
 | 2026-12-30 | Companion: a desktop window ([`companion/ui`](companion/ui/)) with Electron, as a separate part; it only displays, the work is done by the companion over stdin and stdout | editing files and a command line are not for everyone. Electron brings its own browser engine and so looks and works the same on every distribution; WebKitGTK (Wails, Tauri) is much smaller, but differs per distribution and has trouble with NVIDIA. Separate, so that the companion stays small. No network port, because the window can set commands that the computer runs |
+| 2026-12-30 | The window is packaged with its own Electron, pinned by checksum, as a package next to the companion's; the AppImage starts without Chromium's sandbox where the system forbids it to an AppImage | distributions have different Electron versions or none. The sandbox needs user namespaces or a setuid helper, and a mounted image can't hold one; the alternative on Ubuntu would be a window that does not open. The page is local and can't load anything from the network |

@@ -21,7 +21,8 @@ Pick one – all of them contain the companion, its systemd user unit and the Pl
 |---|---|
 | **Arch / CachyOS** | `sudo pacman -U doormutex-companion_X.Y.Z_linux_amd64.pkg.tar.zst` (release file). The AUR package `doormutex-companion-bin` is prepared, but the AUR accepts no new accounts at the moment (2026-12-03) |
 | **Debian / Ubuntu** | `sudo apt install ./doormutex-companion_X.Y.Z_linux_amd64.deb` |
-| **Fedora / openSUSE** | `sudo dnf install ./doormutex-companion_X.Y.Z_linux_amd64.rpm` |
+| **Fedora** | `sudo dnf install ./doormutex-companion_X.Y.Z_linux_amd64.rpm` |
+| **openSUSE** | `sudo zypper install --allow-unsigned-rpm ./doormutex-companion_X.Y.Z_linux_amd64.rpm` (after 0.4.0; the packages before ask for one that openSUSE does not have) |
 | **Any distribution, no root** | release archive `doormutex-companion_X.Y.Z_linux_amd64.tar.gz` → `~/.local/bin` (below) |
 | **From source** | `go build -o doormutex-companion ./cmd/doormutex-companion` in `companion/` → `~/.local/bin` (below) |
 
@@ -77,9 +78,21 @@ doormutex-companion status
 
 ## The window
 
-[`ui/`](ui/) is a desktop window for everything the companion does on this computer: the light and what the companion sees right now, the microphone apps, the commands, the settings with a first set-up, the Google sign-in, and the service with its log. In English and German. Calendar, working hours and profiles stay in the hub's web UI.
+[`ui/`](ui/) is a desktop window for everything the companion does on this computer: the light and what the companion sees right now, the microphone apps, the commands, the settings with a first set-up, the Google sign-in, and the service with its log. English and German are built in, chosen by the system or under *Settings → This window*; [other languages](../TRANSLATING.md) need one file. Calendar, working hours and profiles stay in the hub's web UI.
 
-There is no package for it yet. From the repository, with [Electron](https://www.electronjs.org) installed (Arch: `electron`):
+It is a download of its own (about 120 MB, it brings the browser engine of [Electron](https://www.electronjs.org)) and needs the companion, [installed](#install) in any of the ways above. Releases after 0.4.0 have it:
+
+| Way | Command |
+|---|---|
+| **Arch / CachyOS** | `sudo pacman -U doormutex-companion-ui_X.Y.Z_linux_amd64.pkg.tar.zst` |
+| **Debian / Ubuntu** | `sudo apt install ./doormutex-companion-ui_X.Y.Z_linux_amd64.deb` |
+| **Fedora** | `sudo dnf install ./doormutex-companion-ui_X.Y.Z_linux_amd64.rpm` |
+| **openSUSE** | `sudo zypper install --allow-unsigned-rpm ./doormutex-companion-ui_X.Y.Z_linux_amd64.rpm` |
+| **Any distribution, no root** | `chmod +x doormutex-companion-ui_X.Y.Z_linux_amd64.AppImage`, then start it |
+
+The packages add *DoorMutex* to the application menu; in a terminal it is `doormutex-companion-ui`. The AppImage runs without Chromium's sandbox where the system forbids unprivileged user namespaces (Ubuntu since 24.04); the `.deb` keeps it there. The window shows only its own page, which can't load anything from the network.
+
+From the repository, with Electron installed (Arch: `electron`):
 
 ```bash
 electron companion/ui                      # uses ~/.config/doormutex/companion.yaml

@@ -30,5 +30,12 @@
   "google.opening": "Opening the browser – sign in with the Google account for \"{account}\". If it doesn't open, use this address:",
   "google.done": "Google account \"{account}\" is connected. The hub reads the calendar now.",
   "google.page": "DoorMutex: signed in. You can close this tab.",
-  "google.failed": "Google sign-in failed"
+  "google.failed": "Google sign-in failed",
+
+  "ui.bad_address": "\"{address}\" is not a hub address. It looks like this: http://hub.lan:8080",
+  "ui.range": "Please enter {min} to {max} seconds.",
+  "ui.own_token": "Another hub needs its own token. Please enter it.",
+  "ui.other_config": "This window works on another config than the service.",
+  "ui.token_rejected": "The hub does not accept this token.",
+  "ui.unreachable": "The hub can't be reached: {error}"
 }

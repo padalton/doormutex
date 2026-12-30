@@ -30,5 +30,12 @@
   "google.opening": "Der Browser öffnet sich – melde dich mit dem Google-Konto für „{account}“ an. Falls er nicht aufgeht, diese Adresse verwenden:",
   "google.done": "Google-Konto „{account}“ ist verbunden. Der Hub liest den Kalender jetzt.",
   "google.page": "DoorMutex: angemeldet. Du kannst diesen Tab schließen.",
-  "google.failed": "Google-Anmeldung fehlgeschlagen"
+  "google.failed": "Google-Anmeldung fehlgeschlagen",
+
+  "ui.bad_address": "„{address}“ ist keine Hub-Adresse. Sie sieht so aus: http://hub.lan:8080",
+  "ui.range": "Bitte {min} bis {max} Sekunden eintragen.",
+  "ui.own_token": "Ein anderer Hub braucht ein eigenes Token. Bitte trage es ein.",
+  "ui.other_config": "Dieses Fenster arbeitet mit einer anderen Konfiguration als der Dienst.",
+  "ui.token_rejected": "Der Hub nimmt dieses Token nicht an.",
+  "ui.unreachable": "Der Hub ist nicht erreichbar: {error}"
 }

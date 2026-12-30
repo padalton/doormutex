@@ -6,6 +6,7 @@ const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
 const { Backend, findCompanion } = require("../backend");
+const languages = require("../languages");
 const words = require("../renderer/words");
 
 const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
@@ -25,13 +26,14 @@ test("a command line is split into words and put together again", () => {
   assert.throws(() => words.split('a "b'));
 });
 
-test("every text exists in every language and is used", () => {
+test("English and German are complete, every text is used", () => {
   const en = JSON.parse(read("locales/en.json"));
   const source = read("renderer/app.js") + read("renderer/index.html");
   for (const f of fs.readdirSync(path.join(__dirname, "..", "locales"))) {
     const m = JSON.parse(read(`locales/${f}`));
-    assert.deepEqual(Object.keys(m), Object.keys(en), f);
-    for (const k of Object.keys(en)) {
+    if (f === "de.json") assert.deepEqual(Object.keys(m), Object.keys(en), f);
+    for (const k of Object.keys(m)) { // other languages may lack texts
+      assert.ok(k in en, `${f}: unknown key ${k}`);
       assert.deepEqual((m[k].match(/\{\w+\}/g) ?? []).sort(), (en[k].match(/\{\w+\}/g) ?? []).sort(), `${f}: ${k}`);
     }
   }
@@ -40,6 +42,21 @@ test("every text exists in every language and is used", () => {
     const built = /^(commands\.(dnd|working|free|away|default)|service\.(running|running_once|stopped|missing))$/.test(k);
     assert.ok(built || source.includes(`"${k}"`), `${k} is not used`);
   }
+});
+
+test("the language is found, and a new file is all a translation needs", (t) => {
+  const known = ["de", "en", "pt", "pt-BR"];
+  for (const [wanted, want] of [
+    [["de-AT"], "de"], [["de_AT.UTF-8"], "de"], [["pt-br"], "pt-BR"], [["pt-PT"], "pt"],
+    [["", undefined, "sv", "de"], "de"], [["sv"], "en"], [[], "en"], [["C"], "en"],
+  ]) assert.equal(languages.pick(wanted, known), want, String(wanted));
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "doormutex-ui-"));
+  t.after(() => fs.rmSync(dir, { recursive: true }));
+  fs.writeFileSync(path.join(dir, "en.json"), '{"yes":"yes","no":"no"}');
+  fs.writeFileSync(path.join(dir, "fr.json"), '{"yes":"oui"}');
+  assert.deepEqual(languages.texts("fr", dir), { yes: "oui", no: "no" });
+  assert.deepEqual(languages.names(dir), [["en", "English"], ["fr", "Français"]]);
 });
 
 test("the companion is found without ~/.local/bin in PATH", () => {

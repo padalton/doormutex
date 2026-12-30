@@ -14,6 +14,8 @@ before:
     - sh -c "VERSION={{ .Version }} streamdeck/build.sh"
     # The light's firmware for every board (ESP-IDF in Docker, some minutes).
     - packaging/firmware.sh {{ .Version }}
+    # The companion's window in Electron: packages and AppImages.
+    - packaging/window.sh {{ .Version }}
 
 builds:
   - id: hub
@@ -108,7 +110,7 @@ nfpms:
       deb:
         dependencies: [pipewire-bin]
       rpm:
-        dependencies: [pipewire-utils]
+        dependencies: [/usr/bin/pw-dump] # pipewire-utils on Fedora, pipewire-tools on openSUSE
       archlinux:
         dependencies: [pipewire]
 
@@ -118,6 +120,7 @@ checksum:
     - glob: build/doormutex-*.plasmoid
     - glob: build/doormutex-*.streamDeckPlugin
     - glob: build/doormutex-firmware-*.bin
+    - glob: build/doormutex-companion-ui_*
 
 # Keyless signing of the checksum file with Sigstore (GitHub OIDC, no
 # secrets). Verify with:
@@ -139,6 +142,7 @@ release:
     # releases/latest/download/doormutex-firmware-<board>.bin; the website's
     # flasher takes that file with -boot.bin and otadata.bin at build time.
     - glob: build/doormutex-firmware-*.bin
+    - glob: build/doormutex-companion-ui_*
 
 # Release notes: the changes by part of the project, without merges and
 # without what a user of a release does not see (docs, CI). A few sentences

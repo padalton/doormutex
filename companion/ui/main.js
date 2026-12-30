@@ -7,16 +7,29 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { Backend, findCompanion } = require("./backend");
+const languages = require("./languages");
 
 const PAGE = path.join(__dirname, "renderer", "index.html");
 let win = null;
 let backend = null;
 
-function texts(lang) {
-  const read = (l) => JSON.parse(fs.readFileSync(path.join(__dirname, "locales", `${l}.json`), "utf8"));
-  const code = lang.toLowerCase().split(/[-_]/)[0];
-  const known = fs.existsSync(path.join(__dirname, "locales", `${code}.json`)) ? code : "en";
-  return { lang: known, texts: { ...read("en"), ...read(known) } };
+// The language chosen in the window, "" to follow the system.
+const choiceFile = () => path.join(app.getPath("userData"), "language");
+
+function chosen() {
+  try {
+    const lang = fs.readFileSync(choiceFile(), "utf8").trim();
+    return languages.codes().includes(lang) ? lang : "";
+  } catch {
+    return "";
+  }
+}
+
+const language = () => languages.pick([chosen(), process.env.DOORMUTEX_LANG, ...app.getPreferredSystemLanguages()]);
+
+function texts() {
+  const lang = language();
+  return { lang, texts: languages.texts(lang), choice: chosen(), languages: languages.names() };
 }
 
 // -config FILE is handed to the companion.
@@ -38,7 +51,7 @@ function connect() {
   }
   const b = new Backend(program, companionArgs(process.argv), (event, data) => {
     if (backend === b) send(event, data);
-  });
+  }, { ...process.env, DOORMUTEX_LANG: language() });
   backend = b;
 }
 
@@ -67,7 +80,13 @@ function createWindow() {
 
 const ownPage = (e) => e.senderFrame?.url.split("#")[0] === pathToFileURL(PAGE).href;
 
-ipcMain.handle("texts", (e) => (ownPage(e) ? texts(process.env.DOORMUTEX_LANG || app.getLocale()) : null));
+ipcMain.handle("texts", (e) => (ownPage(e) ? texts() : null));
+ipcMain.handle("language", (e, lang) => {
+  if (!ownPage(e) || (lang !== "" && !languages.codes().includes(lang))) return null;
+  fs.mkdirSync(path.dirname(choiceFile()), { recursive: true });
+  fs.writeFileSync(choiceFile(), `${lang}\n`);
+  return texts();
+});
 // Answers as {ok, result|error}: an error thrown here would reach the page
 // with Electron's own words in front.
 ipcMain.handle("call", async (e, method, params) => {

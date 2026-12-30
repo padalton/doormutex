@@ -1,0 +1,10 @@
+#!/bin/sh
+# Starts the window from its AppImage. Chromium's sandbox needs unprivileged
+# user namespaces here, because a mounted image can't hold a setuid helper.
+# Where the system forbids them (Ubuntu since 24.04) the window runs without:
+# it shows only its own page, which can't load anything from the network.
+app="$(dirname "$(readlink -f "$0")")/usr/lib/doormutex-companion-ui/doormutex-companion-ui"
+if ! unshare --user --map-root-user true 2>/dev/null; then
+  exec "$app" --no-sandbox "$@"
+fi
+exec "$app" "$@"

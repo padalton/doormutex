@@ -150,7 +150,7 @@ func (b *uiBackend) watch() {
 	}
 	go hub.FollowErr(ctx,
 		func(st hubclient.State) { b.send(uiReply{Event: "state", Data: stateView(st)}) },
-		func(err error) { b.send(uiReply{Event: "offline", Data: err.Error()}) })
+		func(err error) { b.send(uiReply{Event: "offline", Data: hubError(err).Error()}) })
 }
 
 // uiState is the light with its texts in the user's language.
@@ -292,7 +292,7 @@ func (b *uiBackend) hub(f func(*hubclient.Client) (hubclient.State, error)) (any
 	}
 	st, err := f(h)
 	if err != nil {
-		return nil, err
+		return nil, hubError(err)
 	}
 	return stateView(st), nil
 }
@@ -397,10 +397,25 @@ func (b *uiBackend) config() (*uiConfig, error) {
 	return u, nil
 }
 
+// uiError is an error in the user's language.
+func uiError(key string, args ...string) error { return errors.New(agent.Texts.T(key, args...)) }
+
+// hubError says the two usual troubles with a hub in the user's language.
+func hubError(err error) error {
+	var u *url.Error
+	switch {
+	case strings.Contains(err.Error(), ": 401 "):
+		return uiError("ui.token_rejected")
+	case errors.As(err, &u):
+		return uiError("ui.unreachable", "error", u.Err.Error())
+	}
+	return err
+}
+
 func checkHubURL(s string) error {
 	u, err := url.Parse(s)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		return fmt.Errorf("%q is no hub address (want e.g. http://hub.lan:8080)", s)
+		return uiError("ui.bad_address", "address", s)
 	}
 	return nil
 }
@@ -415,10 +430,10 @@ func (b *uiBackend) save(raw json.RawMessage) error {
 		return err
 	}
 	if u.PollSeconds < 1 || u.PollSeconds > 60 {
-		return errors.New("poll: 1 to 60 seconds")
+		return uiError("ui.range", "min", "1", "max", "60")
 	}
 	if u.Interval < 5 || u.Interval > 60 { // the hub reports a fault after 90 s of silence
-		return errors.New("interval: 5 to 60 seconds")
+		return uiError("ui.range", "min", "5", "max", "60")
 	}
 	if err := onStatus(u.OnStatus).validate(); err != nil {
 		return err
@@ -496,7 +511,7 @@ func (b *uiBackend) testHub(ctx context.Context, hub, token string) (any, error)
 			return nil, err
 		}
 		if hub != strings.TrimRight(cfg.Hub, "/") {
-			return nil, errors.New("another hub needs its own token: please enter it") // don't show the saved one around
+			return nil, uiError("ui.own_token") // don't show the saved one around
 		}
 		token = cfg.Token
 	}
@@ -504,7 +519,7 @@ func (b *uiBackend) testHub(ctx context.Context, hub, token string) (any, error)
 	defer cancel()
 	st, err := (&hubclient.Client{URL: hub, Token: token}).Status(ctx)
 	if err != nil {
-		return nil, err
+		return nil, hubError(err)
 	}
 	return stateView(st), nil
 }
@@ -519,7 +534,7 @@ type uiService struct {
 func (b *uiBackend) service(ctx context.Context, action string) (any, error) {
 	if action != "" {
 		if !b.managed {
-			return nil, errors.New("this window works on another config than the service")
+			return nil, uiError("ui.other_config")
 		}
 		args := map[string][]string{
 			"restart": {"restart"}, "enable": {"enable", "--now"}, "disable": {"disable", "--now"},
