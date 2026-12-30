@@ -17,15 +17,19 @@ extern "C" {
 
 #define DM_MAX17055_STATUS 0x00
 #define DM_MAX17055_VALRT_TH 0x01
+#define DM_MAX17055_REP_CAP 0x05
 #define DM_MAX17055_REP_SOC 0x06
 #define DM_MAX17055_VCELL 0x09
 #define DM_MAX17055_CURRENT 0x0A
 #define DM_MAX17055_AVG_CURRENT 0x0B
+#define DM_MAX17055_FULL_CAP_REP 0x10
+#define DM_MAX17055_FULL_SOC_THR 0x13
 #define DM_MAX17055_DESIGN_CAP 0x18
 #define DM_MAX17055_AVG_VCELL 0x19
 #define DM_MAX17055_CONFIG 0x1D
 #define DM_MAX17055_ICHG_TERM 0x1E
 #define DM_MAX17055_DEV_NAME 0x21
+#define DM_MAX17055_FULL_CAP_NOM 0x23
 #define DM_MAX17055_VEMPTY 0x3A
 #define DM_MAX17055_FSTAT 0x3D
 #define DM_MAX17055_DQACC 0x45
@@ -33,11 +37,17 @@ extern "C" {
 #define DM_MAX17055_SOFT_WAKEUP 0x60
 #define DM_MAX17055_HIB_CFG 0xBA
 #define DM_MAX17055_MODEL_CFG 0xDB
+#define DM_MAX17055_VF_SOC 0xFF
 
 #define DM_MAX17055_STATUS_POR 0x0002     // set by a reset of the gauge: it has lost its configuration
 #define DM_MAX17055_FSTAT_DNR 0x0001      // data not ready
 #define DM_MAX17055_MODEL_REFRESH 0x8000  // write 1 to load the model, the gauge clears it
 #define DM_MAX17055_CONFIG_AEN 0x0004     // ALRT pin follows the alert thresholds
+// The gauge takes a charge for complete (100 %, and learns the cell's capacity
+// from it) only if its estimate from the voltage, VFSOC, is above FullSOCThr.
+// The user guide wants 80 % for the EZ configuration; the reset value is 95 %,
+// which a worn cell does not reach.
+#define DM_MAX17055_FULL_SOC_THR_EZ 0x5005
 #define DM_MAX17055_VALRT_OFF 0xFF00      // no voltage alert (the reset value)
 #define DM_MAX17055_DEV_NAME_VALUE 0x4010 // what the implementation guide names for the MAX17055
 
@@ -63,6 +73,9 @@ int dm_max17055_mv(uint16_t vcell);                     // 78.125 µV per bit
 float dm_max17055_ma(uint16_t current, int rsense_mohm); // 1.5625 µV / Rsense per bit
 float dm_max17055_pct(uint16_t rep_soc);                // 1/256 % per bit, capped at 100
 
+// Capacity: 5 µVh / Rsense per bit.
+int dm_max17055_mah(uint16_t cap, int rsense_mohm);
+
 // dm_max17055_valrt is the VAlrtTh value for an alert once the cell is
 // above max_mv (20 mV per bit); no alert on a low voltage.
 uint16_t dm_max17055_valrt(int max_mv);
@@ -85,6 +98,21 @@ typedef struct {
 
 #define DM_CHG_SAMPLE_MS 100
 bool dm_chg_blink_feed(dm_chg_blink_t *b, bool level);
+
+// dm_charge_done: true once per plug-in, when the charger has finished – USB
+// in, no fault, no current into or out of the cell for a minute, the cell
+// still at a full cell's voltage. The MAX17055 corrects a capacity it has too
+// high by about 8 % per 15 minutes, and only while the charge tapers off: with
+// a worn cell the light would stay at 60 % for many charges. So the firmware
+// tells it at this moment that what is in the cell is all it holds.
+typedef struct {
+    int64_t since_ms; // when it first looked finished
+    bool waiting, told;
+} dm_charge_done_t;
+
+#define DM_CHARGE_DONE_MV 4100
+#define DM_CHARGE_DONE_MS 60000
+bool dm_charge_done(dm_charge_done_t *c, bool usb, bool fault, float avg_ma, int avg_mv, int64_t now_ms);
 
 // ---- empty cell
 

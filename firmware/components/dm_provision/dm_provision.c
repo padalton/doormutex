@@ -218,7 +218,7 @@ static void print_settings(void)
                                       : "not configured (use ESP Web Tools / Improv)");
     out(buf);
     if (s.sc.on_status) {
-        char st[640];
+        char st[768];
         s.sc.on_status(st, sizeof(st));
         out(st);
     }

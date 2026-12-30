@@ -324,6 +324,12 @@ static void status(char *out, size_t cap)
     } else if (pw.gauge) {
         snprintf(bat, sizeof(bat), "%.0f %% (%d mV)", (double)pw.soc_pct, pw.cell_mv);
     }
+    char gauge[120] = "";
+    if (pw.has_detail) {
+        snprintf(gauge, sizeof(gauge), "gauge      %d of %d mAh, cell %d mAh, %.0f %% by voltage (full above %.0f %%)\n",
+                 pw.detail.rep_mah, pw.detail.full_mah, pw.detail.nominal_mah, (double)pw.detail.vf_pct,
+                 (double)pw.detail.full_at_pct);
+    }
     const char *info = "";
 #if CONFIG_DM_GPIO_INFO >= 0
     info = gpio_get_level(CONFIG_DM_GPIO_INFO) == 0 ? "info       pressed\n" : "info       released\n";
@@ -350,11 +356,11 @@ static void status(char *out, size_t cap)
         }
     }
     snprintf(out, cap,
-             "board      %s\nlight      %s\nambient    %s -> brightness %.0f %%\nbattery    %s%s%s%s\neink       %s\n"
+             "board      %s\nlight      %s\nambient    %s -> brightness %.0f %%\nbattery    %s%s%s%s\n%seink       %s\n"
              "%supdate     %s\nrestart    %s\nstack free %s\n",
              board, dm_light_name(dm_lights_current()), lux, (double)(live.brightness * 100.0f), bat,
              pw.usb ? ", USB" : "", pw.charging ? ", charging" : "",
-             pw.charger_fault ? ", charger fault (CHG flashes)" : "", dm_eink_status(), info, update, restart, stacks);
+             pw.charger_fault ? ", charger fault (CHG flashes)" : "", gauge, dm_eink_status(), info, update, restart, stacks);
 }
 
 // ---- main loop
@@ -369,6 +375,12 @@ static void publish_telemetry(const char *light, const char *fault, const dm_pow
         .battery_mv = pw->gauge ? pw->cell_mv : 0,
         .has_current = pw->gauge && pw->has_current,
         .current_ma = pw->current_ma,
+        .has_gauge = pw->gauge && pw->has_detail,
+        .gauge_vf_pct = (int)(pw->detail.vf_pct + 0.5f),
+        .gauge_full_at_pct = (int)(pw->detail.full_at_pct + 0.5f),
+        .gauge_rep_mah = pw->detail.rep_mah,
+        .gauge_full_mah = pw->detail.full_mah,
+        .gauge_nominal_mah = pw->detail.nominal_mah,
         .charging = pw->charging,
         .charger_fault = pw->charger_fault,
         .usb = pw->usb,
@@ -387,7 +399,7 @@ static void publish_telemetry(const char *light, const char *fault, const dm_pow
         .ota = update,
         .settings = &cfg,
     };
-    char doc[1152]; // test_discovery checks that every field at its widest fits
+    char doc[1280]; // test_discovery checks that every field at its widest fits
     size_t n = dm_telemetry_json(&t, doc, sizeof(doc));
     if (n > 0) {
         dm_net_publish(topics.telemetry, doc, n, true);

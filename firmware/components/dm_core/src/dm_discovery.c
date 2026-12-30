@@ -51,6 +51,16 @@ size_t dm_telemetry_json(const dm_telemetry_t *t, char *out, size_t cap)
     } else {
         cJSON_AddNullToObject(root, "current");
     }
+    if (t->has_gauge) {
+        cJSON *g = cJSON_AddObjectToObject(root, "gauge");
+        cJSON_AddNumberToObject(g, "by_voltage", t->gauge_vf_pct);
+        cJSON_AddNumberToObject(g, "full_above", t->gauge_full_at_pct);
+        cJSON_AddNumberToObject(g, "left_mah", t->gauge_rep_mah);
+        cJSON_AddNumberToObject(g, "full_mah", t->gauge_full_mah);
+        cJSON_AddNumberToObject(g, "learned_mah", t->gauge_nominal_mah);
+    } else {
+        cJSON_AddNullToObject(root, "gauge");
+    }
     cJSON_AddBoolToObject(root, "charging", t->charging);
     cJSON_AddBoolToObject(root, "charger_fault", t->charger_fault);
     cJSON_AddBoolToObject(root, "usb", t->usb);
@@ -211,6 +221,8 @@ size_t dm_discovery(const dm_device_t *dev, char *topic, size_t topic_cap, char 
     cJSON_AddStringToObject(e, "state_class", "measurement");
     cJSON_AddStringToObject(e, "unit_of_measurement", "%");
     cJSON_AddStringToObject(e, "value_template", "{{ value_json.battery }}");
+    cJSON_AddStringToObject(e, "json_attributes_topic", t.telemetry);
+    cJSON_AddStringToObject(e, "json_attributes_template", "{{ (value_json.gauge or {}) | tojson }}");
 
     e = entity(c, dev, base, "sensor", "battery_voltage", "Battery voltage");
     cJSON_AddStringToObject(e, "device_class", "voltage");
