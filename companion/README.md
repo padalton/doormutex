@@ -8,7 +8,7 @@ Reference setup: CachyOS, KDE Plasma 6 (Wayland), PipeWire. Only yes/no and appl
 
 | Signal | Source |
 |---|---|
-| Microphone | `pw-dump`: capture streams (`Stream/Input/Audio`) in state *running*. Not counted: recordings of outputs (monitor ports, `stream.capture.sink`), level meters (`stream.monitor`, "Peak detect") and apps on the ignore list (EasyEffects keeps the microphone open all the time) |
+| Microphone | `pw-dump`: capture streams (`Stream/Input/Audio`) in state *running*. Not counted: recordings of outputs (monitor ports, `stream.capture.sink`), level meters (`stream.monitor`, "Peak detect"), apps on the ignore list (EasyEffects keeps the microphone open all the time) and [apps you excluded](#apps-that-dont-make-the-light-red) |
 | Camera | PipeWire video capture streams, plus processes holding `/dev/video*` open (`/proc/<pid>/fd`), for apps that use V4L2 directly |
 | Screen lock | logind `LockedHint` of the user's graphical session (set by the screen locker) |
 | Suspend / shutdown | logind `PrepareForSleep` / `PrepareForShutdown` with a *delay* inhibitor: goodbye first, then the system continues. Stopping the service (logout) also signs off |
@@ -74,6 +74,25 @@ doormutex-companion status
 ```
 
 **KDE shortcut:** *System Settings → Keyboard → Shortcuts → Add New → Command or Script* → `doormutex-companion set red 30m`.
+
+## Apps that don't make the light red
+
+A voice message or a chat while gaming needs no red light. The companion remembers which apps used the microphone lately; pick the ones that should not count:
+
+```bash
+doormutex-companion apps             # the list, latest first
+#  1  2026-12-30 17:58  red      Element (electron)
+#  2  2026-12-29 20:14  red      WEBRTC VoiceEngine (Discord)
+doormutex-companion apps ignore 2    # by number, or by name: apps ignore discord
+doormutex-companion apps allow 2     # counts again
+```
+
+- It works at once, without a restart. If the light is red already, the hub keeps it red for its usual time after the microphone (2 minutes by default).
+- **Only the microphone** is excluded: with the camera on, the same app still makes the light red. The `ignore` list in `companion.yaml` excludes an app from both.
+- **It is per app, not per use:** a call in an excluded app does not make the light red either. For an important one: `doormutex-companion set red 1h`.
+- In a browser everything counts as the browser: excluding Firefox excludes every meeting in it.
+- An entry is the app's name, its program or both as in the list. Many apps share the program `electron`, so don't exclude that one alone.
+- The choice is in `~/.config/doormutex/ignore-microphone.txt`, one app per line. The history (the last 20 apps) is in `~/.local/state/doormutex/` and stays on this computer.
 
 ## Run a command when the status changes
 

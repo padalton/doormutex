@@ -91,10 +91,7 @@ func Parse(r io.Reader) ([]Stream, error) {
 // Monitors, level meters and ignored apps don't count.
 func Active(streams []Stream, class string, ignore []string) (bool, []string) {
 	var apps []string
-	for _, s := range streams {
-		if s.Class != class || s.State != "running" || s.Monitor || s.Meter || ignored(s, ignore) {
-			continue
-		}
+	for _, s := range Capturing(streams, class, ignore) {
 		if !slices.Contains(apps, s.App) {
 			apps = append(apps, s.App)
 		}
@@ -102,13 +99,46 @@ func Active(streams []Stream, class string, ignore []string) (bool, []string) {
 	return len(apps) > 0, apps
 }
 
-func ignored(s Stream, ignore []string) bool {
-	for _, i := range ignore {
-		if strings.EqualFold(i, s.App) || strings.EqualFold(i, s.Binary) {
-			return true
+// Capturing returns the streams behind Active.
+func Capturing(streams []Stream, class string, ignore []string) []Stream {
+	var out []Stream
+	for _, s := range streams {
+		if s.Class == class && s.State == "running" && !s.Monitor && !s.Meter && match(s.App, s.Binary, ignore) == "" {
+			out = append(out, s)
 		}
 	}
-	return false
+	return out
+}
+
+// Label names an app exactly: "Element (electron)". The name alone may be a
+// library's ("WEBRTC VoiceEngine" is Discord), the binary alone may be
+// shared by many apps (electron).
+func (s Stream) Label() string {
+	if s.Binary == "" || s.Binary == s.App {
+		return s.App
+	}
+	return s.App + " (" + s.Binary + ")"
+}
+
+// MatchLabel returns the entry of ignore that covers the app with this
+// label, "" if none does.
+func MatchLabel(label string, ignore []string) string {
+	app, binary := label, ""
+	if i := strings.LastIndex(label, " ("); i > 0 && strings.HasSuffix(label, ")") {
+		app, binary = label[:i], label[i+2:len(label)-1]
+	}
+	return match(app, binary, ignore)
+}
+
+// match: an entry is an app's name, its binary or its label.
+func match(app, binary string, ignore []string) string {
+	label := Stream{App: app, Binary: binary}.Label()
+	for _, i := range ignore {
+		if i != "" && (strings.EqualFold(i, app) || strings.EqualFold(i, binary) || strings.EqualFold(i, label)) {
+			return i
+		}
+	}
+	return ""
 }
 
 // Dump runs pw-dump.

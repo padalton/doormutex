@@ -238,6 +238,7 @@ Implemented in [`companion/`](companion/) – install as a systemd user service,
   - level meters (pavucontrol, the Plasma volume applet)
   - recordings of outputs (monitor sources, e.g. screen recording)
   - apps on a configurable ignore list
+  - apps excluded for the microphone only, picked from the list of those that used it lately (`doormutex-companion apps`)
 - **Camera:** open `/dev/video*` devices and PipeWire video streams.
 - **Screen lock:** logind `LockedHint` of the user's graphical session (a systemd user service has no session of its own).
 - **Goodbye:** before suspend and shutdown (logind delay inhibitor) and when the service stops; silence without a goodbye is a fault.
@@ -762,7 +763,7 @@ Answered since: the project domain and homepage (doormutex.org, see [Google sign
 | Real battery life (home network broadcasts, LED brightness) | measure early on the dev board; plan B (USB) is built in |
 | LEDC output in light sleep on the C6 | verify early; fallback: LED driver IC with its own PWM |
 | Damaged or counterfeit cells | new cells from a known manufacturer and a seller you trust; check every cell before use ([Battery & safety](#battery--safety)) |
-| False alarms from microphone detection | ignore list; a "wrong detection" action in the notification is planned |
+| False alarms from microphone detection | ignore list, and `doormutex-companion apps` to exclude an app's microphone; a "wrong detection" action in the notification is planned |
 | Google OAuth is fiddly | [step-by-step guide](docs/google-calendar.md); sign-in from the web UI; the iCal address as a fallback is planned |
 | Parts not available at JLCPCB/LCSC | note alternatives in the schematic |
 | Plugin doesn't run cleanly in OpenDeck | it does, on a Stream Deck XL; the Windows and macOS builds for Elgato's app are untested |
@@ -898,3 +899,4 @@ Answered since: the project domain and homepage (doormutex.org, see [Google sign
 | 2026-12-30 | The battery life is given as 3–4 weeks per charge, marked as an estimate, until new cells have been measured | the one full discharge so far, 12 days, was on a cell that holds less than half of its label; quoting it as the light's runtime would be as wrong as quoting the best case of the budget |
 | 2026-12-30 | Firmware: when the charger has finished, the light tells the MAX17055 that what is in the cell is all it holds; FullSOCThr is set to 80 % as the user guide wants | the gauge corrects a capacity it has too high only by a few percent per charge. A worn cell showed 54–64 % when it was full, and would have for many charges |
 | 2026-12-30 | PCB v1: a 17 mm piece of clear 2 mm acrylic rod in the light sensor's pinhole, calibrated per light with `sensor_factor`; the firmware's default stays at 25, for the hole without a rod | the rod brings about 20 times the light to the sensor and fits the printed shell as it is. The first two lights needed 11.9 and 5.6, too far apart for a common default |
+| 2026-12-30 | Companion: apps can be excluded from "microphone = red" (`doormutex-companion apps`), picked from a local history of the apps that used it; the camera still counts | a voice message or a chat while gaming needs no red light. The choice goes by name and program together, because many apps share a program (`electron`) or a library's name; it is per app, a call in an excluded app does not count either |
