@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
-const { Backend, findCompanion } = require("../backend");
+const { Backend, findCompanion, knowsWindow } = require("../backend");
 const languages = require("../languages");
 const words = require("../renderer/words");
 
@@ -65,6 +65,18 @@ test("the companion is found without ~/.local/bin in PATH", () => {
   assert.equal(findCompanion(env, (p) => p.startsWith("/usr/bin")), "/usr/bin/doormutex-companion");
   assert.equal(findCompanion(env, () => false), null);
   assert.equal(findCompanion({ ...env, DOORMUTEX_COMPANION: "/x" }, () => false), "/x");
+});
+
+test("a companion that is too old does not hide a newer one", (t) => {
+  const env = { HOME: "/home/u", PATH: "/home/u/.local/bin:/usr/bin" };
+  const both = (p) => p.startsWith("/home/u/") || p.startsWith("/usr/bin");
+  assert.equal(findCompanion(env, both, () => true), "/home/u/.local/bin/doormutex-companion");
+  assert.equal(findCompanion(env, both, (p) => p.startsWith("/usr/bin")), "/usr/bin/doormutex-companion");
+  assert.equal(findCompanion(env, both, () => false), "/home/u/.local/bin/doormutex-companion"); // the window then says why
+
+  assert.equal(knowsWindow(fake(t, "process.stdin.resume();")), true);
+  assert.equal(knowsWindow(fake(t, `console.error('doormutex-companion: unknown command "ui-backend"'); process.exit(1);`)), false);
+  assert.equal(knowsWindow("/nonexistent/doormutex-companion"), false);
 });
 
 function fake(t, body) {
