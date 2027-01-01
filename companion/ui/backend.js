@@ -2,17 +2,28 @@
 // JSON object per line (see cmd/doormutex-companion/uibackend.go).
 "use strict";
 
-const { spawn } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const readline = require("node:readline");
 
-// A window started from the menu may not have ~/.local/bin in its PATH.
-function findCompanion(env = process.env, exists = isExecutable) {
+// A window started from the menu may not have ~/.local/bin in its PATH. With
+// several companions installed, the first one that knows this window is taken:
+// an old one put into ~/.local/bin by hand must not hide the package's.
+function findCompanion(env = process.env, exists = isExecutable, suits = knowsWindow) {
   if (env.DOORMUTEX_COMPANION) return env.DOORMUTEX_COMPANION;
   const dirs = [path.join(env.HOME || os.homedir(), ".local", "bin"), ...(env.PATH || "").split(path.delimiter), "/usr/local/bin", "/usr/bin"];
-  return dirs.filter(Boolean).map((d) => path.join(d, "doormutex-companion")).find(exists) || null;
+  const found = [...new Set(dirs.filter(Boolean).map((d) => path.join(d, "doormutex-companion")))].filter(exists);
+  if (found.length < 2) return found[0] || null;
+  return found.find(suits) || found[0];
+}
+
+// The backend ends at once when its stdin is empty; a companion from before
+// the window says that it does not know the command.
+function knowsWindow(program) {
+  const r = spawnSync(program, ["ui-backend"], { input: "", encoding: "utf8", timeout: 3000 });
+  return !r.error && !/unknown command/.test(r.stderr);
 }
 
 function isExecutable(p) {
@@ -82,4 +93,4 @@ class Backend {
   }
 }
 
-module.exports = { Backend, findCompanion };
+module.exports = { Backend, findCompanion, knowsWindow };
